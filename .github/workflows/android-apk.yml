@@ -1,0 +1,136 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Calculate consistent version (for update without uninstall)
+        id: ver
+        run: |
+          VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))
+          VERSION_NAME="1.0.${GITHUB_RUN_NUMBER}"
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          node -e "
+            const fs = require('fs');
+            const p = 'public/version.json';
+            const data = fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, 'utf8')) : {};
+            data.version = '${VERSION_NAME}';
+            data.versionCode = ${VERSION_CODE};
+            data.updatedAt = new Date().toISOString().slice(0, 10);
+            fs.writeFileSync(p, JSON.stringify(data, null, 2) + '\n');
+          "
+
+      - name: Build web app
+        run: npm run build
+
+      - name: Setup Capacitor Android
+        run: |
+          npm install --no-save @capacitor/core @capacitor/cli @capacitor/android
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Set Android versionCode, versionName & release signing
+        env:
+          VERSION_CODE: ${{ steps.ver.outputs.code }}
+          VERSION_NAME: ${{ steps.ver.outputs.name }}
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const gradlePath = 'android/app/build.gradle';
+            let g = fs.readFileSync(gradlePath, 'utf8');
+            g = g.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.VERSION_CODE);
+            g = g.replace(/versionName\s+\"[^\"]+\"/, 'versionName \"' + process.env.VERSION_NAME + '\"');
+            if (process.env.KEYSTORE_B64) {
+              const signingBlock = \`
+            signingConfigs {
+                release {
+                    storeFile file('bmhb-release.jks')
+                    storePassword System.getenv('KEYSTORE_PASS')
+                    keyAlias System.getenv('KEY_ALIAS')
+                    keyPassword System.getenv('KEY_PASS')
+                }
+            }
+\`;
+              if (!g.includes('signingConfigs {')) {
+                g = g.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
+              }
+              g = g.replace(/buildTypes\s*\{\s*release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
+            }
+            fs.writeFileSync(gradlePath, g);
+          "
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/bmhb-release.jks
+            echo "signed=true" >> "$GITHUB_ENV"
+          else
+            echo "signed=false" >> "$GITHUB_ENV"
+            echo "::warning::ANDROID_KEYSTORE_BASE64 belum diset di GitHub Secrets. APK akan dibuat dalam mode debug (untuk update tanpa uninstall selamanya, tambahkan fixed keystore di GitHub Secrets)."
+          fi
+
+      - name: Build Android APK
+        working-directory: android
+        env:
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "$signed" = "true" ]; then
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../Sounding-BMHB.apk
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../Sounding-BMHB.apk
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sounding-BMHB-apk
+          path: Sounding-BMHB.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.ver.outputs.name }}
+          name: Sounding BMHB v${{ steps.ver.outputs.name }}
+          body: |
+            Unduh **Sounding-BMHB.apk** di bawah untuk memasang atau memperbarui aplikasi di Android.
+            - **applicationId:** `id.bmhb.sounding`
+            - **versionCode:** `${{ steps.ver.outputs.code }}`
+            - **Update tanpa uninstall:** Pasang APK terbaru langsung menimpa versi lama (pastikan `ANDROID_KEYSTORE_BASE64` tetap sama di GitHub Secrets).
+          files: Sounding-BMHB.apk

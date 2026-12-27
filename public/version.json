@@ -1,0 +1,7 @@
+{
+  "version": "1.0.0",
+  "appVersion": "v25.1",
+  "versionCode": 100,
+  "updatedAt": "2026-12-27",
+  "notes": "Hapus tombol Install App, tambah Download HTML untuk komputer di Pengaturan, backup penuh menyertakan Pengaturan, dan konfigurasi auto-build APK GitHub (update tanpa uninstall)."
+}

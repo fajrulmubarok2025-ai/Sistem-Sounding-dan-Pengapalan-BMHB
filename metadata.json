@@ -1,0 +1,6 @@
+{
+  "name": "Sounding BMHB",
+  "description": "Sistem Sounding, Heating, Palka & Stoper Tangki Bumiharjo Bulking Station — siap di-install ke HP Android & iOS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,12 @@
+{
+  "appId": "id.bmhb.sounding",
+  "appName": "Sounding BMHB",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#07252a",
+    "allowMixedContent": false
+  }
+}
