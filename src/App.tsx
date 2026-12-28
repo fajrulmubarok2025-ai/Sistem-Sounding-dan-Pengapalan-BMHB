@@ -5,7 +5,7 @@
 
 import {OfflineIndicator} from './components/OfflineIndicator';
 
-const BMHB_APP_URL = '/assets/aistudio/Sounding_BMHB_e073ee6a.html?v=25.4';
+const BMHB_APP_URL = '/assets/aistudio/Sounding_BMHB_e073ee6a.html?v=25.7';
 
 export default function App() {
   return (

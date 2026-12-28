@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v25.2",
+  "appVersion": "v25.7",
   "versionCode": 100,
-  "updatedAt": "2026-12-27",
-  "notes": "Update v25.2: pembulatan suhu bilangan bulat, countdown estimasi stop pompa (detik) + alarm beep/getar, form sebelum heating & evaluasi Codex CXC 36-1987, auto-fill sumber data & buka heating dari riwayat. Fitur v25.1 dipertahankan (Download HTML, Cek Pembaruan, backup Pengaturan)."
+  "updatedAt": "2026-12-28",
+  "notes": "Update v25.7: modal in-app untuk ubah nama tampilan (tanpa prompt), Cek Pembaruan langsung membaca GitHub Releases terbaru beserta tautan unduh APK, dan seluruh export/share file & PNG berjalan lewat bridge native Android."
 }

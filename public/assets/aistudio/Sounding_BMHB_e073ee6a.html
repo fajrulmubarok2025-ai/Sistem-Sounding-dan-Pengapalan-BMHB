@@ -827,6 +827,19 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
     </div>
   </div>
 </div>
+<div id="textModal" class="modal-backdrop" onclick="closeTextModal()">
+  <div class="modal-box" style="max-width:400px;" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3 id="textModalTitle" style="margin:0;font-size:15px;">✏️ Ubah Teks</h3><button type="button" style="background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer;" onclick="closeTextModal()" aria-label="Tutup">&times;</button></div>
+    <div class="modal-body" style="text-align:left;">
+      <p id="textModalDesc" style="margin:0 0 10px;font-size:12.5px;color:var(--muted);"></p>
+      <input id="textModalInput" type="text" onkeydown="if(event.key==='Enter')submitTextModal();else if(event.key==='Escape')closeTextModal();" style="width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:10px;font-size:14px;background:var(--surface,#fff);color:var(--text,#0f172a);">
+    </div>
+    <div class="modal-footer" style="justify-content:flex-end;">
+      <button type="button" class="btn secondary" onclick="closeTextModal()">Batal</button>
+      <button type="button" class="btn" onclick="submitTextModal()">Simpan</button>
+    </div>
+  </div>
+</div>
 <datalist id="dlShips"></datalist>
 <div id="floatBar" class="float-bar"><button type="button" class="fb-start" onclick="generateReportImage('start')">📷 <span class="lg">Gambar </span>START</button><button type="button" class="fb-stop" onclick="generateReportImage('stop')">📷 <span class="lg">Gambar </span>STOP</button><button type="button" class="fb-new" onclick="document.getElementById('reset').click()">🆕 <span class="lg">Pengapalan </span>Baru</button></div>
 <canvas id="shareCanvas" style="display:none;"></canvas>
@@ -1218,6 +1231,26 @@ function submitPassModal(){
   }
   const target=pendingAuthTab;isEditorUnlocked=true;closePassModal();
   if(target)setTab(target);
+}
+let textModalCb=null;
+function openTextModal(title,desc,val,cb){
+  const m=$('textModal'),t=$('textModalTitle'),d=$('textModalDesc'),inp=$('textModalInput');
+  if(!m||!inp){if(typeof cb==='function')cb(val);return;}
+  textModalCb=cb;
+  if(t)t.textContent=title||'✏️ Ubah Teks';
+  if(d)d.textContent=desc||'';
+  inp.value=val||'';
+  m.style.display='flex';
+  setTimeout(()=>{try{inp.focus();inp.select();}catch(e){}},60);
+}
+function closeTextModal(){
+  textModalCb=null;
+  const m=$('textModal');if(m)m.style.display='none';
+}
+function submitTextModal(){
+  const inp=$('textModalInput'),cb=textModalCb,v=inp?inp.value:'';
+  closeTextModal();
+  if(typeof cb==='function')cb(v);
 }
 function setTab(name){
   if((name==='editor'||name==='settings')&&!isEditorUnlocked){if(typeof closeMoreSheet==='function')closeMoreSheet();openPassModal(name);return;}
@@ -1722,19 +1755,14 @@ function showImageModal(canvas,fileName,titleText){
     $('modalTitle').textContent=titleText;
     sbtn.disabled=false;dbtn.disabled=false;
 
-    const dl=()=>{const a=document.createElement('a');a.href=currentModalBlobUrl;a.download=pngName;document.body.appendChild(a);a.click();document.body.removeChild(a);};
+    const getPngBlob=()=>blob||dataURLToBlob(fbUrl);
+    const dl=()=>saveBlobSmart(pngName,'image/png',getPngBlob(),false);
     dbtn.onclick=dl;
     wbtn.onclick=()=>window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(titleText)}`,'_blank');
     sbtn.onclick=async()=>{
       const orig=sbtn.textContent;sbtn.textContent='⏳ Membagikan...';sbtn.disabled=true;
       try{
-        const b=blob||dataURLToBlob(fbUrl),file=new File([b],pngName,{type:'image/png'});
-        if(navigator.share){
-          try{if(!navigator.canShare||navigator.canShare({files:[file]})){await navigator.share({title:titleText,files:[file]});return;}}
-          catch(err){if(err.name==='AbortError')return;}
-        }
-        dl();
-        alert('💡 Gambar telah diproses. Jika Share langsung tidak didukung oleh APK WebView ini, silakan tekan & tahan gambar di pratinjau untuk Simpan/Bagikan ke WA.');
+        await saveBlobSmart(pngName,'image/png',getPngBlob(),true);
       }finally{sbtn.textContent=orig;sbtn.disabled=false;}
     };
   };
@@ -1871,8 +1899,7 @@ function exportPalkaCSV(){
   const rows=[[co],['LAPORAN SOUNDING PALKA KAPAL'],['Kapal',sh,'Tanggal',dt],['Komoditi',$('palkaProduct').value],[],['No. Tank','Sounding (cm)','Volume (L)','Suhu (C)','Density','Faktor Koreksi','Dikirim (Kg)','Keterangan']];
   qa('#palkaTableBody tr').forEach(r=>rows.push([r.querySelector('.pk-no').value,r.querySelector('.pk-snd').value,pK(r.querySelector('.pk-vol').value)||'',r.querySelector('.pk-temp').value,r.querySelector('.pk-den').textContent,r.querySelector('.pk-corr').value,pK(r.querySelector('.pk-delivered').textContent)||'',r.querySelector('.pk-note').value]));
   rows.push([],['Total Ship Figure (Kg)',sf],['Bill Of Loading (Kg)',bl],['Difference (Kg)',sf-bl],['Percentage (%)',bl>0?pn.toFixed(2)+'%':'0%'],['Status',st]);
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv'}));
-  const a=document.createElement('a');a.href=url;a.download=`Sounding_Palka_${sh.replace(/\s+/g,'_')}_${dt}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  saveTextFileSmart(`Sounding_Palka_${sh.replace(/\s+/g,'_')}_${dt}.csv`,'text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'));
 }
 function sharePalkaDirectWA(){
   recalcPalka();const co=$('palkaCompany').value||'PT SMART Tbk',sh=$('palkaShipName').value||'Kapal',dt=$('palkaDate').value||'',pr=$('palkaProduct').value,sf=pK($('palkaSumShipFigure').textContent)||0,bl=pK($('palkaBillOfLoading').value)||0,tol=getPalkaTolerance(),df=sf-bl,pn=bl>0?((df/bl)*100):0,ok=(bl>0&&sf>0)?(Math.abs(pn)<=tol):null;
@@ -2095,8 +2122,7 @@ function exportMonthlyCSV(){
   if(!days.length)return alert(`Belum ada data harian pada bulan ${ym}.`);
   const rows=[['REKAP BULANAN BMHB',ym],[],['Tanggal','Total Sounding (Kg)','Total WB (Kg)','Selisih (Kg)','Terima Truk (Kg)','Keluar Kapal (Kg)','Ruang Kosong (Kg)']];
   days.forEach(d=>{const rec=savedDailyHistory[d]||{};let sW=0,sWB=0,sT=0,sO=0,sE=0;TANKS_CONFIG.forEach(t=>{const td=rec[t.id]||{};sT+=(pK(td.truck)||0);sO+=(pK(td.out)||0);const res=calcDailyRes(t,td);if(res){sW+=res.weight;sE+=Math.max(0,t.maxCapKg-res.weight);}else sE+=t.maxCapKg;sWB+=(pK(td.wb)||0);});rows.push([d,sW,sWB,sW-sWB,sT,sO,sE]);});
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv'}));
-  const a=document.createElement('a');a.href=url;a.download=`Rekap_Bulanan_BMHB_${ym}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  saveTextFileSmart(`Rekap_Bulanan_BMHB_${ym}.csv`,'text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'));
 }
 
 function copyDailyToShipmentStart(){
@@ -2451,7 +2477,7 @@ function saveCurrentTankCalibration(){
   renderTankChips();renderShipmentTanks();renderDailyRows();initStoperDropdown();updateTimesAndRecalc();recalcDaily(false);loadTankCalibrationToEditor(id);
   alert(`✅ Kalibrasi OST ${id} (${t.name}) berhasil disimpan!`);
 }
-function exportCalibrationJSON(){const url=URL.createObjectURL(new Blob([JSON.stringify({tanks:TANKS_CONFIG,anchors:CALIBRATION_ANCHORS},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=`Kalibrasi_BMHB_${todayLocal()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function exportCalibrationJSON(){saveTextFileSmart(`Kalibrasi_BMHB_${todayLocal()}.json`,'application/json',JSON.stringify({tanks:TANKS_CONFIG,anchors:CALIBRATION_ANCHORS},null,2));}
 function importCalibrationJSON(event){
   const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();
   reader.onload=e=>{try{const p=JSON.parse(e.target.result);if(!p.tanks||!p.anchors)throw new Error('Format JSON tidak sesuai.');pushUndoSnapshot('Impor Kalibrasi JSON','calib',{tanks:TANKS_CONFIG,anchors:CALIBRATION_ANCHORS});TANKS_CONFIG=p.tanks;CALIBRATION_ANCHORS=p.anchors;byId=Object.fromEntries(TANKS_CONFIG.map(x=>[x.id,x]));lsS('bmhb_custom_tanks_config',TANKS_CONFIG);lsS('bmhb_custom_calibration',CALIBRATION_ANCHORS);calibSaved('Edit kalibrasi/tangki');renderTankChips();initEditorCalibrationTab();renderShipmentTanks();renderDailyRows();initStoperDropdown();updateTimesAndRecalc();recalcDaily(false);alert('✅ Kalibrasi berhasil diimpor!');}catch(err){alert('Gagal: '+err.message);}event.target.value='';};reader.readAsText(file);
@@ -2464,10 +2490,71 @@ function resetCalibrationToDefault(){
   calibSaved('Edit kalibrasi/tangki');
   renderTankChips();initEditorCalibrationTab();renderShipmentTanks();renderDailyRows();initStoperDropdown();updateTimesAndRecalc();recalcDaily(false);
 }
+function getAndroidBridge(){
+  try{if(window.BMHBAndroid)return window.BMHBAndroid;}catch(e){}
+  try{if(window.parent&&window.parent!==window&&window.parent.BMHBAndroid)return window.parent.BMHBAndroid;}catch(e){}
+  return null;
+}
+async function saveTextFileSmart(fn,mime,content,shareOnly=false){
+  const br=getAndroidBridge();
+  if(shareOnly){
+    if(br&&typeof br.shareTextFile==='function'){
+      const res=String(br.shareTextFile(fn,mime,content)||'');
+      if(res.startsWith('OK:'))return toast('📤 Membuka menu kirim: '+fn,4000);
+      return toast('❌ Gagal membagikan: '+res.replace(/^ERR:/,''),5000);
+    }
+    try{
+      if(navigator.canShare){
+        const f=new File([content],fn,{type:mime.split(';')[0]});
+        if(navigator.canShare({files:[f]})){await navigator.share({title:fn,files:[f]});return;}
+      }
+    }catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  if(br&&typeof br.saveTextFile==='function'){
+    const res=String(br.saveTextFile(fn,mime,content)||'');
+    if(res.startsWith('OK:'))return toast('✔ Tersimpan di folder Download HP: '+fn,5500);
+    return toast('❌ Gagal menyimpan: '+res.replace(/^ERR:/,''),6000);
+  }
+  const url=URL.createObjectURL(new Blob([content],{type:mime}));
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('✔ File berhasil diunduh: '+fn,5000);
+}
+function blobToBase64(blob){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(String(fr.result||''));fr.onerror=()=>rej(fr.error||new Error('Gagal membaca file'));fr.readAsDataURL(blob);});}
+async function saveBlobSmart(fn,mime,blob,shareOnly=false){
+  const br=getAndroidBridge();
+  if(shareOnly){
+    if(br&&typeof br.shareBase64File==='function'){
+      try{
+        const b64=await blobToBase64(blob);
+        const res=String(br.shareBase64File(fn,mime,b64)||'');
+        if(res.startsWith('OK:'))return toast('📤 Membuka menu kirim: '+fn,4000);
+        return toast('❌ Gagal membagikan: '+res.replace(/^ERR:/,''),5000);
+      }catch(e){return toast('❌ Gagal membagikan: '+((e&&e.message)||e),5000);}
+    }
+    try{
+      if(navigator.share){
+        const f=new File([blob],fn,{type:mime.split(';')[0]});
+        if(!navigator.canShare||navigator.canShare({files:[f]})){await navigator.share({title:fn,files:[f]});return;}
+      }
+    }catch(e){if(e&&e.name==='AbortError')return;}
+  }
+  if(br&&typeof br.saveBase64File==='function'){
+    try{
+      const b64=await blobToBase64(blob);
+      const res=String(br.saveBase64File(fn,mime,b64)||'');
+      if(res.startsWith('OK:'))return toast('✔ Tersimpan di folder Download HP: '+fn,5500);
+      return toast('❌ Gagal menyimpan: '+res.replace(/^ERR:/,''),6000);
+    }catch(e){return toast('❌ Gagal menyimpan: '+((e&&e.message)||e),6000);}
+  }
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('✔ File berhasil diunduh: '+fn,5000);
+}
 function exportFullBackupJSON(){
   const payload={app:'BMHB_SOUNDING_FULL_BACKUP',exportedAt:new Date().toISOString(),shipment_history:savedShipmentHistory,daily_history:savedDailyHistory,palka_data:savedPalkaData,heating_data:savedHeating,calibration_data:{tanks:TANKS_CONFIG,anchors:CALIBRATION_ANCHORS},settings:(()=>{const s=Object.assign({},SETTINGS);delete s.pass;return s;})()};
-  const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}));
-  const a=document.createElement('a');a.href=url;a.download=`FULL_BACKUP_BMHB_${todayLocal()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  saveTextFileSmart(`FULL_BACKUP_BMHB_${todayLocal()}.json`,'application/json',JSON.stringify(payload,null,2));
 }
 function importFullBackupJSON(event){
   const file=event.target.files?.[0];if(!file)return;const reader=new FileReader();
@@ -2498,8 +2585,7 @@ $('csv').addEventListener('click',()=>{
   orderedResults().forEach(r=>{totalBL+=(r.diff||0);rows.push([r.tank,r.name,r.product,isf(r.s0)?r.s0:'',isf(r.t0)?r.t0:'',r.a?r.a.weight:'',r.dry1?'KURAS (0 Kg)':(isf(r.s1)?r.s1:''),isf(r.t1)?r.t1:'',r.b?r.b.weight:'',r.diff||'',r.wb||'',isf(r.ffa)?r.ffa:'',isf(r.moist)?r.moist:'',isf(r.dirt)?r.dirt:'',isf(r.mi)?r.mi.toFixed(2):'',tkVal(r.id,'tS0'),tkVal(r.id,'startP'),(sc=>sc&&sc.estStop?fmtEst(sc.estStop):'')(computeTankSchedule().find(x=>x.id===r.id)),tkVal(r.id,'stopP'),tkVal(r.id,'tS1'),tkVal(r.id,'blowAkhir'),(p=>p&&$(p.fid)?$(p.fid).value:'')(blowAwalPlan().find(x=>x.first===r.id))]);});
   rows.push([],['TOTAL B/L DARAT (Kg)',totalBL],['SELISIH VS KONTRAK (Kg)',cv>0?totalBL-cv:''],['SELISIH KAPAL VS B/L (Kg)',ss>0?ss-totalBL:'']);
   if(Array.isArray(saved.hourlyLogs)&&saved.hourlyLogs.length){rows.push([],['LOG MONITORING CEK POMPA PER JAM'],['Waktu','Tangki','Sounding (cm)','Suhu (C)','Catatan']);saved.hourlyLogs.forEach(l=>rows.push([l.time,`OST ${l.tankId}`,l.s,l.temp,l.note]));}
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv'}));
-  const a=document.createElement('a');a.href=url;a.download=`Pengapalan_${ship.replace(/\s+/g,'_')}_${date}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  saveTextFileSmart(`Pengapalan_${ship.replace(/\s+/g,'_')}_${date}.csv`,'text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'));
 });
 $('reset').addEventListener('click',()=>{
   if(!confirm('Buat form pengapalan baru? Data kapal saat ini TETAP TERSIMPAN di Riwayat Pengapalan dan cadangan Restore.'))return;
@@ -2519,8 +2605,7 @@ $('csvDaily').addEventListener('click',()=>{
     const d=getDailyTankSnapshot(t.id),s=pD(d.s),temp=pD(d.t),wbP=pK(d.wb_prev)||0,trk=pK(d.truck)||0,outK=pK(d.out)||0,wb=pK(d.wb),res=calcDailyRes(t,d),ek=res?Math.max(0,t.maxCapKg-res.weight):t.maxCapKg;
     rows.push([`OST ${t.id}`,t.name,t.product,`${t.owner} (${t.cert})`,t.maxCapKg,t.meja,d.dry?'KURAS':(isf(s)?s:''),isf(temp)?temp:'',res?res.density:'',res?res.volume:'',res?res.weight:'',wbP||'',trk||'',outK||'',isf(wb)?wb:'',res&&isf(wb)?(res.weight-wb):'',d.ffa||'',d.moist||'',d.dirt||'',ek]);
   }
-  const url=URL.createObjectURL(new Blob(['\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n')],{type:'text/csv'}));
-  const a=document.createElement('a');a.href=url;a.download=`Sounding_Harian_BMHB_${ds}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  saveTextFileSmart(`Sounding_Harian_BMHB_${ds}.csv`,'text/csv;charset=utf-8','\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'));
 });
 
 /* ===== v3: validasi & bantuan input ===== */
@@ -3252,7 +3337,13 @@ function applyBrand(){const _co=(SETTINGS&&typeof SETTINGS.company==='string')?S
   const b=brandName(),t=$('brandTitle'),f=$('brandFoot');if(t)t.textContent=b;if(f)f.textContent=b;document.title='Sistem Sounding & Stoper Tangki - '+b;
   const i=b.indexOf(' '),b1=q('.ds-b1'),b2=q('.ds-b2');if(b1&&b2){b1.textContent=i>0?b.slice(0,i):b;b2.textContent=i>0?b.slice(i+1):'';}
 }
-function editBrand(){const v=prompt('Nama tampilan (header, laporan, WhatsApp, Dashboard).\nKosongkan untuk kembali ke bawaan:',brandName());if(v===null)return;lsS('bmhb_brand',v.trim()||BRAND_DEF);applyBrand();}
+function editBrand(){
+  openTextModal('🏷️ Ubah Nama Tampilan','Nama tampilan (header, laporan, WhatsApp, Dashboard). Kosongkan untuk kembali ke bawaan.',brandName(),v=>{
+    lsS('bmhb_brand',String(v||'').trim()||BRAND_DEF);
+    applyBrand();
+    toast('✔ Nama tampilan diperbarui.',3000);
+  });
+}
 applyBrand();
 
 $('tanksTarget').addEventListener('change',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.k==='dry1'&&t.checked){const id=parseInt(t.closest('[data-stank]').dataset.stank,10);setTimeout(()=>ensureKurasReceiver(id),0);}});
@@ -3321,11 +3412,11 @@ function renderSettings(){
     <div class="field col-full"><label>Subjudul header</label><input data-lbl="sub" value="${esc(L.sub||'')}" placeholder="CPO & PKO"></div>${tabInputs}</div>
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
   <div class="panel-card"><h3 class="set-h">🔐 Keamanan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button></div>
-  <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML()">⬇️ Download HTML (Komputer)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
-  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.2</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
+  <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML(false)">⬇️ Download HTML (Komputer)</button><button type="button" class="btn share" onclick="downloadDesktopHTML(true)">📤 Kirim HTML (WA/Drive)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
+  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.7</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
   <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
 }
-async function downloadDesktopHTML(){
+async function downloadDesktopHTML(shareOnly=false){
   const fn=`Sounding_BMHB_Komputer_${todayLocal()}.html`;
   let content='';
   try{
@@ -3337,24 +3428,50 @@ async function downloadDesktopHTML(){
   if(!content||content.indexOf('<html')<0){
     content='<!doctype html>\n'+document.documentElement.outerHTML;
   }
-  const blob=new Blob([content],{type:'text/html;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  toast('✔ File HTML komputer berhasil diunduh: '+fn,5000);
+  await saveTextFileSmart(fn,'text/html;charset=utf-8',content,shareOnly);
 }
 async function checkAppUpdate(){
   const el=$('updateStatusTxt');if(el)el.textContent='Memeriksa...';
   if(!navigator.onLine){if(el)el.textContent='Sedang offline — hubungkan internet untuk cek update.';return;}
+  let localInfo=null;
   try{
-    const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});
-    if(!r.ok)throw new Error('HTTP '+r.status);
-    const v=await r.json();
-    const txt='Terbaru: '+(v.appVersion||v.version||'—')+' (build '+(v.versionCode||'—')+', '+(v.updatedAt||'—')+')';
+    const lr=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});
+    if(lr.ok)localInfo=await lr.json();
+  }catch(e){}
+  const installedCode=localInfo&&localInfo.versionCode?Number(localInfo.versionCode):0;
+  const installedVer=(localInfo&&(localInfo.appVersion||localInfo.version))||'v25.7';
+  try{
+    const gr=await fetch('https://api.github.com/repos/fajrulmubarok2025-ai/Sistem-Sounding-dan-Pengapalan-BMHB/releases/latest',{headers:{Accept:'application/vnd.github+json'},cache:'no-store'});
+    if(gr.ok){
+      const rel=await gr.json();
+      const tag=rel.tag_name||rel.name||'';
+      const relUrl=rel.html_url||'https://github.com/fajrulmubarok2025-ai/Sistem-Sounding-dan-Pengapalan-BMHB/releases';
+      const apkAsset=(rel.assets||[]).find(a=>/\.apk$/i.test(a.name||''));
+      const dlUrl=(apkAsset&&apkAsset.browser_download_url)||relUrl;
+      const m=String(rel.body||'').match(/versionCode[:*\s`]+(\d+)/i);
+      const relCode=m?Number(m[1]):0;
+      const newer=relCode>0&&installedCode>0?relCode>installedCode:false;
+      if(el){
+        el.innerHTML='';
+        const span=document.createElement('span');
+        span.textContent=(newer?'🆕 Update APK tersedia: ':'✔ Rilis GitHub terbaru: ')+tag+(relCode?' (build '+relCode+')':'')+' · Terpasang: '+installedVer+(installedCode?' (build '+installedCode+')':'')+' ';
+        el.appendChild(span);
+        const link=document.createElement('a');
+        link.href=dlUrl;link.target='_blank';link.rel='noopener noreferrer';
+        link.textContent=newer?'Unduh APK':'Buka Releases';
+        link.style.cssText='font-weight:700;text-decoration:underline;color:var(--teal,#0f766e);';
+        el.appendChild(link);
+      }
+      toast((newer?'🆕 Update tersedia: ':'✔ Rilis terbaru: ')+tag,5500);
+      return;
+    }
+  }catch(e){}
+  if(localInfo){
+    const txt='Versi terpasang: '+installedVer+(installedCode?' (build '+installedCode+', '+(localInfo.updatedAt||'—')+')':'')+' · Cek GitHub Releases untuk build APK terbaru.';
     if(el)el.textContent='✔ '+txt;
-    toast('✔ '+txt,5000);
-  }catch(e){
-    if(el)el.textContent='Tidak dapat memeriksa (buka lewat web/APK online atau cek GitHub Releases).';
+    toast('✔ '+txt,5500);
+  }else{
+    if(el)el.textContent='Tidak dapat memeriksa pembaruan saat ini (cek GitHub Releases secara manual).';
   }
 }
 function saveFactors(){const e=parseFloat($('setExp').value),s=parseFloat($('setSlope').value);if(!(e>0&&e<0.001)||!(s>=0&&s<0.01))return toast('⚠ Nilai tidak wajar (koef 0–0.001, slope 0–0.01)');
