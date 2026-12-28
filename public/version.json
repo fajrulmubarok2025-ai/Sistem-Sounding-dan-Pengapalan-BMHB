@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v25.9",
+  "appVersion": "v26.0",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v25.9: evaluasi Heating kini mengikuti Target Suhu lapangan (rentang muat CPO 50–55°C dihapus) dan tata letak gambar Laporan Heating Tangki didesain ulang agar padat, tanpa ruang kosong, serta menonjolkan KPI penting untuk pimpinan."
+  "notes": "Update v26.0: desain ulang laporan START & STOP Pengapalan 1100px agar padat dan mudah dibaca pimpinan (serasi dengan Laporan Heating), plus validasi & status signing APK yang jelas di GitHub Release."
 }

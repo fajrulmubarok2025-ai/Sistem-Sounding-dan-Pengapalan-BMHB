@@ -441,12 +441,18 @@ jobs:
           }
           fs.writeFileSync(gradlePath, g);
           EOF
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > android/app/bmhb-release.jks
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 -d > android/app/bmhb-release.jks
+            if [ ! -s android/app/bmhb-release.jks ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 tidak valid atau kosong setelah decode."
+              exit 1
+            fi
             echo "signed=true" >> "$GITHUB_ENV"
+            echo "signing_label=Release (Keystore Tetap — Bisa Update Tanpa Uninstall)" >> "$GITHUB_ENV"
           else
             echo "signed=false" >> "$GITHUB_ENV"
-            echo "::warning::ANDROID_KEYSTORE_BASE64 belum diset di GitHub Secrets. APK akan dibuat dalam mode debug (untuk update tanpa uninstall selamanya, tambahkan fixed keystore di GitHub Secrets)."
+            echo "signing_label=Debug Sementara (Harus Set 4 GitHub Secrets agar Bisa Update Tanpa Uninstall)" >> "$GITHUB_ENV"
+            echo "::warning::Keystore belum lengkap di GitHub Secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). APK dibuat mode debug dengan tanda tangan acak sehingga update berikutnya wajib uninstall dulu."
           fi
 
       - name: Build Android APK
@@ -480,5 +486,6 @@ jobs:
             Unduh **Sounding-BMHB.apk** di bawah untuk memasang atau memperbarui aplikasi di Android.
             - **applicationId:** `id.bmhb.sounding`
             - **versionCode:** `${{ steps.ver.outputs.code }}`
-            - **Update tanpa uninstall:** Pasang APK terbaru langsung menimpa versi lama (pastikan `ANDROID_KEYSTORE_BASE64` tetap sama di GitHub Secrets).
+            - **Signing:** `${{ env.signing_label }}`
+            - **Update tanpa uninstall:** Pasang APK terbaru langsung menimpa versi lama (hanya berhasil jika 4 secret keystore tetap sudah diset di GitHub Secrets).
           files: Sounding-BMHB.apk
