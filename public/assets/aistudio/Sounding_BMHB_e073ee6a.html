@@ -429,6 +429,20 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
   html.mode-desktop .daily-table .btn-mini{padding:4px 6px;}
 }
 </style>
+<style>
+.src-note{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}.src-note:empty{display:none}
+.old-temp{margin-top:4px}
+.stop-eta{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-bottom:10px}
+.stop-cell{border:2px solid var(--line);border-radius:9px;padding:10px;text-align:center}
+.stop-cell small{display:block;font-size:12px}
+.stop-cell strong{font-size:30px;font-variant-numeric:tabular-nums}
+.stop-cell.soon{background:#fef3c7;border-color:#d97706;color:#78350f}
+.stop-cell.now{background:#b91c1c;border-color:#b91c1c;color:#fff}
+@media print{.stop-eta{display:none!important}}
+.hb-eval{font-size:12px;line-height:1.6;background:var(--teal-light,#e6f4f1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink)}.hb-eval:empty{display:none}.hb-flag{color:var(--red);font-weight:700}
+.heat-base-empty{grid-column:1/-1;background:var(--surface-alt);border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.5}
+.heat-tag{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;margin:3px 0}.heat-del{border:0;background:none;padding:6px 0;color:var(--red);font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer}
+</style>
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -462,7 +476,7 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
     </div>
   </div>
   <div id="undoBar" class="undo-bar">
-    <span id="undoLabel">⚠️ Tersedia cadangan data sebelum terhapus/kosongkan.</span>
+    <span id="undoLabel">⚠️ Tersedia cadangan data sebelum terhapus atau diganti form baru.</span>
     <div style="display:flex;gap:6px;">
       <button type="button" class="btn-mini" style="background:#b45309;color:#fff;border-color:#92400e;" onclick="restoreLastSnapshot()">↩️ Restore Data Sebelumnya</button>
       <button type="button" class="btn-mini" onclick="dismissUndoBar()">Tutup</button>
@@ -477,8 +491,11 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
         <button class="ds-menu" onclick="setTab('daily');setSndMode('daily')">🛢️ Sounding</button>
         <button class="ds-menu" onclick="setTab('daily');setSndMode('heat')">🔥 Heating</button>
         <button class="ds-menu" onclick="setTab('sounding')">🚢 Pengapalan</button>
+        <button class="ds-menu" onclick="setTab('ship-palka')">⛴️ Palka Kapal</button>
         <button class="ds-menu" onclick="setTab('stock')">📊 Stok Tangki</button>
+        <button class="ds-menu" onclick="setTab('stoper')">🧮 Kalkulator Stoper</button>
         <button class="ds-menu" onclick="setTab('history')">🕘 Riwayat</button>
+        <button class="ds-menu" onclick="setTab('editor')">🛠️ Editor Kalibrasi</button>
         <button class="ds-menu" onclick="setTab('settings')">⚙️ Pengaturan</button>
         <button class="ds-menu" onclick="exportFullBackupJSON()">⬇️ Backup Data</button>
         
@@ -580,12 +597,13 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:10px;background:var(--surface-alt);padding:10px;border-radius:8px;border:1px solid var(--line);">
-        <div class="field"><label>Waktu Cek</label><div class="input-with-btn"><input id="hrTime" type="datetime-local"><button type="button" class="btn-mini" onclick="setNow('hrTime')">⏱️</button></div></div>
+        <div class="field"><label>Waktu Cek</label><div class="input-with-btn"><input id="hrTime" type="datetime-local" step="1"><button type="button" class="btn-mini" onclick="setNow('hrTime')">⏱️</button></div></div>
         <div class="field"><label>Tangki Sumber</label><select id="hrTank"></select></div>
         <div class="field"><label>Sounding Cek (cm)</label><input id="hrSnd" type="text" inputmode="decimal" placeholder="0.0"></div>
         <div class="field"><label>Suhu (°C)</label><input id="hrTemp" type="text" inputmode="decimal" placeholder="45.0"></div>
         <div class="field"><label>Catatan / Kendala</label><input id="hrNote" type="text" placeholder="Normal / Ganti tangki"></div>
       </div>
+      <div id="stopEta" class="stop-eta" style="display:none"></div>
       <div style="overflow-x:auto;"><table class="hourly-table"><thead><tr><th>Waktu Cek</th><th>Tangki</th><th>Sounding</th><th>Suhu</th><th>Stok Tersisa</th><th>Terpompa Tangki</th><th>Akumulasi Total</th><th>Rate Interval</th><th>Rate Kumulatif</th><th>ETA Selesai</th><th>Catatan</th><th>Aksi</th></tr></thead><tbody id="hourlyTableBody"></tbody></table></div>
     </section>
     <div class="stage-head"><span class="stage-num">6</span><div><h3>Sounding Akhir Tangki Darat (Setelah Stop Pompa)</h3><small>Hasil sounding akhir setiap tangki setelah pompa berhenti</small></div></div>
@@ -610,7 +628,7 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
       <div class="recap-grid-ship"><div class="recap-item"><small>Sounding Kapal</small><strong id="resShipSounding">— kg</strong></div><div class="recap-item"><small>B/L Darat</small><strong id="resBLShip">— kg</strong></div><div class="recap-item"><small>DIFF (Kapal - B/L)</small><strong id="resShipDiff">— kg</strong></div><div class="recap-item"><small>% DIFF</small><strong id="resShipPerc">— %</strong></div><div class="recap-item"><small>Batas Toleransi (± %)</small><input id="shipToleranceLimit" type="text" inputmode="decimal" value="0.30" style="width:100%;padding:4px 6px;border:1px solid var(--line);border-radius:6px;font-weight:700;" oninput="saveMeta();updateTimesAndRecalc();syncTolShipToPalka();"></div><div class="recap-item"><small>Status Karakter</small><strong id="resShipStatus" style="font-size:13.5px;margin-top:4px;">—</strong></div></div></div>
     </section>
     <details class="panel-card" style="margin-top:14px;"><summary style="cursor:pointer;font-weight:800;color:var(--teal-dark);text-transform:uppercase;font-size:12px;">📝 Log Perubahan (koreksi nilai)</summary><div style="overflow-x:auto;margin-top:8px;"><table class="hourly-table"><thead><tr><th>Waktu</th><th>Kolom</th><th>Nilai Lama</th><th>Nilai Baru</th><th>Alasan Koreksi</th></tr></thead><tbody id="changeLogBody"></tbody></table></div></details>
-    <div class="actions"><button class="btn secondary" id="lockBtn" onclick="toggleLock()">🔒 Kunci Pengapalan</button><button class="btn" id="csv">📥 Unduh Laporan CSV</button><button class="btn secondary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button class="btn secondary" id="reset">🆕 Buat Pengapalan Baru (Kosongkan Form)</button></div>
+    <div class="actions"><button class="btn secondary" id="lockBtn" onclick="toggleLock()">🔒 Kunci Pengapalan</button><button class="btn" id="csv">📥 Unduh Laporan CSV</button><button class="btn secondary" onclick="window.print()">🖨️ Cetak / Simpan PDF</button><button class="btn secondary" id="reset">🆕 Form Baru Pengapalan</button></div>
   </div>
 
   <div id="tab-history" class="tab-content">
@@ -662,8 +680,8 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
           <div style="display:flex;justify-content:space-between;padding:6px 0;margin-top:4px;"><span>Status Karakter:</span><strong id="palkaRecapStatus" style="font-size:13px;">—</strong></div>
         </div>
         <div style="background:var(--surface-alt);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;">
-          <div style="font-size:11.5px;color:var(--muted);line-height:1.6;"><strong style="color:var(--teal-dark);font-size:12px;">💡 Info Keamanan Data:</strong><br>Setiap penghapusan baris palka, pergantian preset, atau klik <strong>Kosongkan Tabel Palka</strong> akan otomatis tersimpan di fitur <strong>↩️ Restore Data</strong> di bilah atas.</div>
-          <div style="text-align:right;margin-top:10px;"><button class="btn secondary" style="color:var(--red);border-color:#fca5a5;" onclick="clearPalkaInputs()">🗑️ Kosongkan Tabel Palka</button></div>
+          <div style="font-size:11.5px;color:var(--muted);line-height:1.6;"><strong style="color:var(--teal-dark);font-size:12px;">💡 Info Keamanan Data:</strong><br>Setiap penghapusan baris palka, pergantian preset, atau klik <strong>Form Baru Palka</strong> akan otomatis tersimpan di fitur <strong>↩️ Restore Data</strong> di bilah atas.</div>
+          <div style="text-align:right;margin-top:10px;"><button class="btn secondary" style="color:var(--red);border-color:#fca5a5;" onclick="clearPalkaInputs()">🆕 Form Baru Palka</button></div>
         </div>
       </div>
     </div>
@@ -718,7 +736,7 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
       <div class="panel-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:12px;">
           <div><h3 style="margin:0;color:var(--teal-dark);font-size:16.5px;">Heating Tangki (Cek Suhu sebelum Pengapalan)</h3><span style="font-size:12px;color:var(--muted)">Pilih nomor tangki (maks. 4), catat suhu tiap beberapa jam, bagikan 1 gambar</span></div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn share" onclick="generateHeatingImage()">📷 Gambar</button><button class="btn wa" onclick="shareHeatingWA()">💬 WA</button><button class="btn secondary" style="color:var(--red);border-color:#fca5a5;" onclick="clearHeating()">🗑️ Kosongkan</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;"><button class="btn share" onclick="generateHeatingImage()">📷 Gambar</button><button class="btn wa" onclick="shareHeatingWA()">💬 WA</button><button class="btn secondary" style="color:var(--red);border-color:#fca5a5;" onclick="clearHeating()">🆕 Form Baru</button></div>
         </div>
         <label style="font-size:11px;font-weight:800;color:var(--teal-dark);text-transform:uppercase;">Pilih Tangki Heating:</label>
         <div id="heatChips" class="tank-chips"></div>
@@ -728,6 +746,7 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
           <div class="field"><label>Target Suhu (°C) — opsional</label><input id="htTarget" type="text" inputmode="decimal" placeholder="Contoh: 50" onchange="heatMeta()"></div>
           <div class="field"><label>Isi Gambar Bagikan</label><select id="htShareMode" onchange="heatMeta()"><option value="all">Rekap semua pengecekan</option><option value="last">Kondisi terakhir saja</option></select></div>
         </div>
+        <div id="htBase" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px;margin-bottom:12px;"></div>
         <div id="heatEntry" style="background:var(--surface-alt);padding:12px;border-radius:9px;border:1px solid var(--line);margin-bottom:12px;">
           <strong style="font-size:11.5px;color:var(--teal-dark);text-transform:uppercase;">Catat Pengecekan (Sounding &amp; Suhu Atas / Tengah / Bawah)</strong>
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin-top:8px;">
@@ -789,6 +808,23 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
     <div class="modal-header"><h3 id="modalTitle" style="margin:0;font-size:15px;">Laporan BMHB</h3><button style="background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer;" onclick="closeImageModal()">&times;</button></div>
     <div class="modal-body"><img id="modalPreviewImg" style="max-width:100%;border-radius:8px;box-shadow:0 4px 18px rgba(0,0,0,0.15);" alt="Pratinjau"><div style="font-size:11.5px;color:var(--muted);margin-top:10px;">💡 Di HP: Tekan &amp; tahan gambar di atas 1 detik untuk menyimpan ke Galeri.</div></div>
     <div class="modal-footer"><button class="btn" id="modalDownloadBtn">📥 Unduh Gambar</button><button class="btn wa" id="modalShareBtn">📲 Bagikan Gambar</button><button class="btn wa" style="background:#0f766e;" id="modalDirectWaBtn">💬 Buka Chat WA</button><button class="btn secondary" onclick="closeImageModal()">Tutup</button></div>
+  </div>
+</div>
+<div id="passModal" class="modal-backdrop" onclick="closePassModal()">
+  <div class="modal-box" style="max-width:380px;" onclick="event.stopPropagation()">
+    <div class="modal-header"><h3 id="passModalTitle" style="margin:0;font-size:15px;">🔒 Akses Terbatas</h3><button type="button" style="background:transparent;border:0;color:#fff;font-size:24px;cursor:pointer;" onclick="closePassModal()" aria-label="Tutup">&times;</button></div>
+    <div class="modal-body" style="text-align:left;">
+      <p style="margin:0 0 10px;font-size:12.5px;color:var(--muted);">Masukkan password untuk membuka <strong id="passModalTarget">Editor Kalibrasi</strong>.</p>
+      <div class="input-with-btn">
+        <input id="passModalInput" type="password" autocomplete="current-password" placeholder="Password" onkeydown="if(event.key==='Enter')submitPassModal();else if(event.key==='Escape')closePassModal();" style="width:100%;font-size:16px;padding:9px 10px;border:1.5px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);">
+        <button type="button" class="btn-mini" onclick="const i=$('passModalInput');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁️':'🙈';" aria-label="Tampilkan password">👁️</button>
+      </div>
+      <div id="passModalErr" style="display:none;margin-top:8px;font-size:12px;font-weight:700;color:var(--red);"></div>
+    </div>
+    <div class="modal-footer" style="justify-content:flex-end;">
+      <button type="button" class="btn secondary" onclick="closePassModal()">Batal</button>
+      <button type="button" class="btn" onclick="submitPassModal()">Buka</button>
+    </div>
   </div>
 </div>
 <datalist id="dlShips"></datalist>
@@ -899,7 +935,7 @@ let isRestoring=false,results={},shipmentCloudLoaded=false,dailyCloudLoaded=fals
 let undoStack=lsG('bmhb_undo_snapshots',[]);
 function refreshUndoBar(){
   const bar=$('undoBar');if(!bar)return;
-  if(undoStack.length){const top=undoStack[0];bar.style.display='flex';$('undoLabel').textContent=`↩️ Cadangan tersedia: "${top.label}" (${top.time}) — Klik Restore jika tidak sengaja tertekan Hapus/Kosongkan.`;}
+  if(undoStack.length){const top=undoStack[0];bar.style.display='flex';$('undoLabel').textContent=`↩️ Cadangan tersedia: "${top.label}" (${top.time}) — Klik Restore jika tidak sengaja tertekan Hapus/Form Baru.`;}
   else bar.style.display='none';
 }
 function pushUndoSnapshot(label,type,payload){
@@ -981,7 +1017,7 @@ const cBox=(c,x,y,w,h,r,bg,bd,lw=1)=>{if(bg){c.fillStyle=bg;rr(c,x,y,w,h,r,1,0);
 function checkTankAnomaly(tank,s,temp,weight,s0Compare=NaN){
   const warns=[];const anc=CALIBRATION_ANCHORS[tank.id]||[];const maxH=anc.length?anc[anc.length-1][0]:1800;
   if(isf(s)){if(s<0)warns.push('Sounding < 0 cm');if((s+(tank.meja||0))>(maxH+5))warns.push(`Tinggi total (${fmt(s+(tank.meja||0),1)} cm) melebihi kalibrasi max (${maxH} cm)`);}
-  if(isf(temp)){const minT=SETTINGS.tmin[tank.product]??25,maxT=SETTINGS.tmax[tank.product]??65;if(temp<minT||temp>maxT)warns.push(`Suhu ${fmt(temp,1)}°C di luar batas wajar ${tank.product} (${minT}–${maxT}°C, cek typo!)`);}
+  if(isf(temp)){const minT=SETTINGS.tmin[tank.product]??25,maxT=SETTINGS.tmax[tank.product]??65;if(temp<minT||temp>maxT)warns.push(`Suhu ${fmt(temp,0)}°C di luar batas wajar ${tank.product} (${minT}–${maxT}°C, cek typo!)`);}
   if(isf(weight)&&weight>tank.maxCapKg)warns.push(`🚨 OVERFILL: Berat (${fmt(weight)} kg) > Kapasitas Max (${fmt(tank.maxCapKg)} kg)`);
   if(isf(s)&&isf(s0Compare)&&s>s0Compare)warns.push(`Sounding Akhir (${fmt(s,1)} cm) > Sounding Awal (${fmt(s0Compare,1)} cm)!`);
   return warns;
@@ -1133,7 +1169,7 @@ function forcePullCloud(){
 function selectJetty(name,skipSave=false){$('jtyName').value=name;$('jtyDisplayTitle').textContent=name;qa('#jettyPillGroup .jetty-pill-btn').forEach(b=>b.classList.toggle('active',b.textContent.trim()===name));if(!skipSave)saveMeta();}
 const NOLOG_IDS=['hrTime','shTime','htTime'];
 function setNow(id,off=0,fillEmpty=false){
-  const el=$(id);if(!el)return;const d=new Date(Date.now()+off*60000),nv=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`,old=el.value,track=!NOLOG_IDS.includes(id);
+  const el=$(id);if(!el)return;const d=new Date(Date.now()+off*60000),nv=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}${id==='hrTime'?':'+pad(d.getSeconds()):''}`,old=el.value,track=!NOLOG_IDS.includes(id)&&!String(id).startsWith('hb_time_');
   if(old&&track&&fillEmpty)return;
   if(old&&track&&old!==nv&&stageIsDone(el)){const f=fieldLabel(el);if(f){const why=askReason(f,old,nv);if(!why)return;logChangeRaw(f,old,nv,why);renderChangeLog();}}
   el.value=nv;el.dataset.prev=nv;
@@ -1158,17 +1194,41 @@ function attachThousandInput(el,cb){
   el.addEventListener('input',function(){let cp=this.selectionStart||0,ov=this.value,od=(ov.slice(0,cp).match(/\./g)||[]).length,fm=fT(this.value);this.value=fm;let nd=(fm.slice(0,cp).match(/\./g)||[]).length;cp=Math.max(0,cp+(nd-od));try{this.setSelectionRange(cp,cp);}catch(e){}if(cb)cb();});
 }
 
-let isEditorUnlocked=false;const EDITOR_PASSWORD_DEF="bmhb123";const EDITOR_PASSWORD=()=>SETTINGS.pass||EDITOR_PASSWORD_DEF;
+let isEditorUnlocked=false,pendingAuthTab=null;const EDITOR_PASSWORD_DEF="bmhb123";const EDITOR_PASSWORD=()=>SETTINGS.pass||EDITOR_PASSWORD_DEF;
+function openPassModal(name){
+  pendingAuthTab=name;
+  const m=$('passModal'),inp=$('passModalInput'),err=$('passModalErr'),tg=$('passModalTarget');
+  if(!m||!inp)return;
+  if(tg)tg.textContent=name==='settings'?'Pengaturan':'Editor Kalibrasi';
+  if(err){err.style.display='none';err.textContent='';}
+  inp.type='password';inp.value='';
+  m.style.display='flex';
+  setTimeout(()=>{try{inp.focus();}catch(e){}},60);
+}
+function closePassModal(){
+  pendingAuthTab=null;
+  const m=$('passModal');if(m)m.style.display='none';
+}
+function submitPassModal(){
+  const inp=$('passModalInput'),err=$('passModalErr'),p=(inp?inp.value:'').trim();
+  if(p!==EDITOR_PASSWORD()){
+    if(err){err.textContent='❌ Password salah. Silakan coba lagi.';err.style.display='block';}
+    if(inp){inp.focus();inp.select();}
+    return;
+  }
+  const target=pendingAuthTab;isEditorUnlocked=true;closePassModal();
+  if(target)setTab(target);
+}
 function setTab(name){
-  if((name==='editor'||name==='settings')&&!isEditorUnlocked){const p=prompt("🔒 AKSES TERBATAS!\nMasukkan password untuk membuka Editor Kalibrasi:");if(p===null)return;if(p.trim()!==EDITOR_PASSWORD())return alert("❌ Password salah!");isEditorUnlocked=true;}
-  qa('header .tab-btn,#bottomNav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));closeMoreSheet&&closeMoreSheet();window.scrollTo(0,0);
+  if((name==='editor'||name==='settings')&&!isEditorUnlocked){if(typeof closeMoreSheet==='function')closeMoreSheet();openPassModal(name);return;}
+  qa('header .tab-btn,#bottomNav [data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===name));if(typeof closeMoreSheet==='function')closeMoreSheet();window.scrollTo(0,0);
   qa('.tab-content').forEach(c=>c.classList.remove('active'));
   const act=$('tab-'+name);if(act)act.classList.add('active');
   {const fb=$('floatBar');if(fb)fb.style.display=name==='sounding'?'flex':'none';}if(name==='dashboard')renderDashboard();if(name==='stock')updateStockDashboard();if(name==='daily'){recalcDaily(false);renderMonthlyRecap();}
   if(name==='history')renderShipmentHistoryTable();if(name==='editor')initEditorCalibrationTab();if(name==='settings')renderSettings();syncNavA11y(name);
   if(name==='stoper'){initStoperDropdown();calcStoper();}if(name==='ship-palka'){syncMainShipToPalka();recalcPalka();}
 }
-function lockEditor(){isEditorUnlocked=false;setTab('sounding');alert("🔒 Editor Kalibrasi dikunci kembali.");}
+function lockEditor(){isEditorUnlocked=false;setTab('sounding');toast("🔒 Editor Kalibrasi & Pengaturan dikunci kembali.");}
 
 function renderTankChips(){
   const c=$('tankChips');if(c)c.innerHTML=TANKS_CONFIG.map(t=>`<div class="tank-chip ${activeShipTanks.includes(t.id)?'checked':''}" onclick="toggleTankActive(${t.id})"><div class="tank-chip-box"><svg class="tank-chip-check" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"></polyline></svg></div><span>OST ${t.id} <small>(${esc(t.name)})</small></span></div>`).join('');
@@ -1221,7 +1281,23 @@ function renderShipmentTanks(){
 }
 function captureTankInputs(){for(const t of TANKS_CONFIG){const els=qa(`[data-stank="${t.id}"] [data-k]`);if(els.length){saved[t.id]=saved[t.id]||{};els.forEach(i=>saved[t.id][i.dataset.k]=(i.type==='checkbox'?i.checked:i.value));}}}
 
+/* Suhu untuk hitungan selalu bilangan bulat: 43,7 -> 44 · 43,4 -> 43 */
+function bulat(t){return isf(t)?Math.round(t+1e-9):t;}
+/* Kolom suhu juga ditampilkan bulat */
+const TEMP_SEL='[data-k="t0"],[data-k="t1"],[data-k="t1_act"],[data-dk="t"],#hrTemp,.pk-temp,#stpT0,#stpT1';
+const bulatTxt=v=>{const n=pD(v);return isf(n)?String(bulat(n)):v;};
+document.addEventListener('change',e=>{const el=e.target;if(!el.matches||!el.matches(TEMP_SEL)||!el.value)return;
+  const v=bulatTxt(el.value);if(v!==el.value){el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}));}},true);
+/* data tersimpan yang masih berkoma; kapal selesai / terkunci tidak diubah */
+function roundTempFields(){
+  if(!saved.locked&&!saved.finished){const auto=saved.autoJam||{};
+    qa('#tab-sounding [data-stank] [data-k="t0"],#tab-sounding [data-stank] [data-k="t1"],#tab-sounding [data-stank] [data-k="t1_act"]').forEach(el=>{
+      if(!el.value||el===document.activeElement)return;const v=bulatTxt(el.value);if(v===el.value)return;
+      const id=el.closest('[data-stank]').dataset.stank,k=el.dataset.k,key=`${id}_${k}`;
+      if(auto[key]===el.value)auto[key]=v;el.value=el.dataset.prev=v;(saved[id]=saved[id]||{})[k]=v;});}
+}
 function getDensity(prod,t){
+  t=bulat(t);
   const rows=DENSITY_TABLE[prod]||DENSITY_TABLE.CPO;
   if(t<=rows[0][0])return+(rows[0][1]+(rows[0][0]-t)*SETTINGS.densSlope).toFixed(4);
   if(t>=rows[rows.length-1][0])return+(rows[rows.length-1][1]-(t-rows[rows.length-1][0])*SETTINGS.densSlope).toFixed(4);
@@ -1231,14 +1307,14 @@ function getDensity(prod,t){
 function getTableVolume(id,h){const a=CALIBRATION_ANCHORS[id];if(!a||!a.length)return 0;if(h<=a[0][0])return Math.max(0,a[0][1]+(h-a[0][0])*a[0][2]);let lo=a[0];for(let i=0;i<a.length;i++){if(a[i][0]<=h)lo=a[i];else break;}return lo[1]+(h-lo[0])*lo[2];}
 function invertVolumeToHeight(id,v){const a=CALIBRATION_ANCHORS[id];if(!a||!a.length)return 0;if(v<=a[0][1])return Math.max(0,a[0][0]+(v-a[0][1])/(a[0][2]||1));let lo=a[0];for(let i=0;i<a.length;i++){if(a[i][1]<=v)lo=a[i];else break;}return lo[0]+(v-lo[1])/(lo[2]||1);}
 function calculateTank(t,s,temp){
-  if(!isf(s)||!isf(temp))return null;const h=s+(t.meja||0);if(h<0)return null;
+  if(!isf(s)||!isf(temp))return null;const h=s+(t.meja||0);if(h<0)return null;temp=bulat(temp);
   const rawVol=getTableVolume(t.id,h),vol=Math.round(rawVol*(1+SETTINGS.expCoef*(temp-(t.tempBase||50)))),den=getDensity(t.product,temp);
   return{volume:vol,weight:Math.round(vol*den),density:den,totalH:h,rawVol};
 }
 const calcDailyRes=(t,d)=>d?.dry?{volume:0,weight:0,density:getDensity(t.product,isf(pD(d.t))?pD(d.t):(t.tempBase||50)),isDry:true}:calculateTank(t,pD(d?.s),pD(d?.t));
 function getSafeDischargeStoper(tank,s0,t0,tgtKg,t1){
   const a=calculateTank(tank,s0,t0);if(!a||tgtKg>a.weight)return null;
-  const rem=a.weight-tgtKg,d1=getDensity(tank.product,t1),rt=(rem/d1)/(1+SETTINGS.expCoef*(t1-(tank.tempBase||50)));
+  const rem=a.weight-tgtKg,d1=getDensity(tank.product,t1),rt=(rem/d1)/(1+SETTINGS.expCoef*(bulat(t1)-(tank.tempBase||50)));
   let cm=Math.max(0,Math.floor((invertVolumeToHeight(tank.id,rt)-(tank.meja||0))*10)/10);
   let tr=calculateTank(tank,cm,t1);
   while(tr&&(a.weight-tr.weight)<tgtKg&&cm>0){cm=Math.max(0,Math.round((cm-0.1)*10)/10);tr=calculateTank(tank,cm,t1);}
@@ -1248,14 +1324,14 @@ function getSafeDischargeStoper(tank,s0,t0,tgtKg,t1){
 function getSafeReceivingStoper(tank,s0,t0,tgtKg,t1){
   const a=calculateTank(tank,s0,t0);if(!a)return null;const fw=a.weight+tgtKg;
   if(fw>tank.maxCapKg)return{error:'overfill',maxCapKg:tank.maxCapKg,targetFinalWeight:fw};
-  const d1=getDensity(tank.product,t1),rt=(fw/d1)/(1+SETTINGS.expCoef*(t1-(tank.tempBase||50)));
+  const d1=getDensity(tank.product,t1),rt=(fw/d1)/(1+SETTINGS.expCoef*(bulat(t1)-(tank.tempBase||50)));
   let cm=Math.max(0,Math.ceil((invertVolumeToHeight(tank.id,rt)-(tank.meja||0))*10)/10);
   let tr=calculateTank(tank,cm,t1);
   while(tr&&(tr.weight-a.weight)<tgtKg&&cm<3000){cm=Math.round((cm+0.1)*10)/10;tr=calculateTank(tank,cm,t1);}
   const rk=tr?(tr.weight-a.weight):0;return{safeCm:cm,receivedKg:rk,surplusKg:rk-tgtKg,finalWeight:tr?tr.weight:fw,emptyKg:tr?Math.max(0,tank.maxCapKg-tr.weight):0,temp:t1};
 }
 
-function formatDT(dtStr,mode='full'){if(!dtStr)return '—';let d=new Date(dtStr);if(isNaN(d.getTime()))return dtStr;const Y=d.getFullYear(),M=pad(d.getMonth()+1),D=pad(d.getDate()),h=pad(d.getHours()),m=pad(d.getMinutes());return mode==='short'?`${h}:${m} (${D}/${M})`:`${D}/${M}/${Y} ${h}:${m} WIB`;}
+function formatDT(dtStr,mode='full'){if(!dtStr)return '—';let d=new Date(dtStr);if(isNaN(d.getTime()))return dtStr;if(mode==='sec')return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} (${pad(d.getDate())}/${pad(d.getMonth()+1)})`;const Y=d.getFullYear(),M=pad(d.getMonth()+1),D=pad(d.getDate()),h=pad(d.getHours()),m=pad(d.getMinutes());return mode==='short'?`${h}:${m} (${D}/${M})`:`${D}/${M}/${Y} ${h}:${m} WIB`;}
 const fmtEst=d=>`${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} WIB`;
 const fmtD=x=>{const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(x||'');return m?`${m[3]}/${m[2]}/${m[1]}`:(x||'—');};
 const nowStamp=()=>{const d=new Date();return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())} WIB`;};
@@ -1311,7 +1387,7 @@ function renderTankTimesheets(){
     const kg=res&&res.diff>0?res.diff:0;
     set('actDur',r.badOrder?'⚠️ Stop < Start':(r.actMs>0?`${Math.floor(r.actMs/3600000)} j ${Math.floor(r.actMs/60000)%60} m`:'—'));
     set('actKg',kg>0?fmt(kg)+' kg':'—');set('actRate',r.dry?'—':((r.actMs>0&&kg>0)?fmt((kg/1000)/(r.actMs/3600000),1)+' Ton/Jam':'—'));
-    {const at_=autoT1(r.id),te=sFld(r.id,'t1_act');if(te)te.placeholder=isf(at_)?`Auto ${fmt(at_,1)}°C (cek pompa)`:'°C';}
+    {const at_=autoT1(r.id),te=sFld(r.id,'t1_act');if(te)te.placeholder=isf(at_)?`Auto ${fmt(at_,0)}°C (cek pompa)`:'°C';}
   });
   const tm=getPumpTiming(),first=rows.find(r=>r.start),tt=rows.reduce((a,r)=>a+r.target,0),cv=pK($('contract').value)||0,cell=(l,v,c)=>`<div class="sched-item"><small>${l}</small><strong${c?` style="color:${c}"`:''}>${v}</strong></div>`;
   const cs=$('pumpChainSum');if(cs)cs.innerHTML=cell('Start Pertama',first&&first.startIsActual?fmtEst(first.start):'—')+cell('Total Estimasi Durasi',tm.durationText,'var(--green)')+cell('Estimasi Selesai (Stop Akhir)',tm.estStopFormatted,'var(--red)');
@@ -1320,7 +1396,7 @@ function renderTankTimesheets(){
   const ti=$('targetSumInfo');if(ti){if(tt>0){const d=tt-cv;ti.textContent=`Total target semua tangki: ${fmt(tt)} kg`+(cv>0?` · Kontrak: ${fmt(cv)} kg · Selisih: ${d>0?'+':''}${fmt(d)} kg`:'');ti.style.color=(cv>0&&d!==0)?'var(--amber)':'var(--teal-dark)';}else{ti.textContent='Isi Target Muat di tiap tangki'+(activeShipTanks.length===1?' (kosong = otomatis sesuai Kontrak).':'.');ti.style.color='var(--muted)';}}
 }
 function samakanKuras(){if(saved.locked)return;activeShipTanks.forEach(id=>{const a=$('tk'+id+'_stopP'),b=$('tk'+id+'_kurasE');if(!a||!b)return;const d=!!sFld(id,'dry1')?.checked,f=b.closest('.field');if(f)f.style.display=d?'none':'';if(d&&b.value!==a.value)b.value=a.value;});}
-function updateTimesAndRecalc(){samakanKuras();syncGlobalTimes();recalc();renderTankTimesheets();syncKurasUI();renderKurasInfo();syncBlowAwalUI();renderHourlyLogs();validateTimes();renderStageStatus();renderChangeLog();applyLock();renderStageFlow();renderTankOrderBar();qa('[data-echo]').forEach(e=>e._echo&&e._echo());}
+function updateTimesAndRecalc(){roundTempFields();samakanKuras();syncGlobalTimes();recalc();renderTankTimesheets();syncKurasUI();renderKurasInfo();syncBlowAwalUI();renderHourlyLogs();validateTimes();renderStageStatus();renderChangeLog();applyLock();renderStageFlow();renderTankOrderBar();setTimeout(()=>{showSources();updateStopEta();},0);qa('[data-echo]').forEach(e=>e._echo&&e._echo());}
 
 function recalc(){
   let tot={w0:0,w1:0,diff:0,v0:0,v1:0,wb:0};results={};
@@ -1380,6 +1456,38 @@ function addHourlyLog(){
   $('hrSnd').value='';$('hrNote').value='';saveMeta();renderHourlyLogs();
 }
 function deleteHourlyLog(idx){if(!Array.isArray(saved.hourlyLogs)||!confirm('Hapus catatan cek pompa ini?'))return;saved.hourlyLogs.splice(idx,1);saveMeta();renderHourlyLogs();}
+/* Hitung mundur menuju estimasi stop pompa (detik) */
+let stopTargets=[],beeped={},audioCtx=null;
+function updateStopEta(){
+  stopTargets=[];
+  if(!saved.finished&&!activeShipTanks.every(id=>tkVal(id,'stopP'))){
+    const C=hourlyCalc(),x=C.rows[C.rows.length-1];
+    if(x&&isf(x.etaMs)){
+      stopTargets.push({label:'Stop akhir (target total)',ms:x.etaMs});
+      const id=x.lg.tankId,a=results[id]&&results[id].a,t=byId[id],cur=t&&calculateTank(t,x.lg.s,x.lg.temp),tg=tankTarget(id);
+      if(activeShipTanks.length>1&&a&&cur&&tg>0&&!tkVal(id,'stopP'))stopTargets.unshift({label:`Stop / pindah OST ${id}`,ms:x.ms+Math.max(0,tg-(a.weight-cur.weight))/1000/x.rate*3600000});
+    }
+  }
+  tickStopEta();
+}
+function beep(n){
+  try{const c=audioCtx;if(!c)return;for(let i=0;i<n;i++){const o=c.createOscillator(),g=c.createGain(),t=c.currentTime+i*0.45;o.frequency.value=880;g.gain.value=0.3;o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+0.25);}}catch(e){}
+  try{if(navigator.vibrate)navigator.vibrate(Array(n).fill(300).flatMap(v=>[v,150]));}catch(e){}
+}
+document.addEventListener('click',()=>{try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}catch(e){}});
+function tickStopEta(){
+  const box=$('stopEta');if(!box)return;
+  if(!stopTargets.length){box.style.display='none';return;}
+  box.style.display='grid';
+  box.innerHTML=stopTargets.map(g=>{
+    const left=Math.round((g.ms-Date.now())/1000),a=Math.abs(left),hms=`${pad(Math.floor(a/3600))}:${pad(Math.floor(a/60)%60)}:${pad(a%60)}`;
+    const cls=left<=120?'now':(left<=600?'soon':''),d=new Date(g.ms);
+    const lvl=left<=0?3:(left<=120?2:(left<=600?1:0)),key=g.label+Math.round(g.ms/1000);
+    if(lvl&&left>-60&&(beeped[key]||0)<lvl){beeped[key]=lvl;beep(lvl+1);}
+    return `<div class="stop-cell ${cls}"><small>${esc(g.label)} · ±${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}</small><strong>${left<0?'LEWAT '+hms:hms}</strong></div>`;
+  }).join('');
+}
+setInterval(tickStopEta,1000);
 function renderHourlyLogs(){
   const tb=$('hourlyTableBody');if(!tb)return;
   const logs=Array.isArray(saved.hourlyLogs)?saved.hourlyLogs:[];
@@ -1398,10 +1506,10 @@ function renderHourlyLogs(){
     if(prev&&isf(ms)&&isf(prev.ms)&&ms>prev.ms){const dh=(ms-prev.ms)/3600000;intRate=`${fmt((prev.w-curW)/1000/dh,1)} T/j`;}
     if(isf(startMs)&&isf(ms)&&ms>startMs&&totalPumpedAll>0){
       const cumH=Math.max(0.0001,(ms-startMs-pumpGapMs(ms))/3600000),rateTon=totalPumpedAll/1000/cumH;cumRate=`${fmt(rateTon,1)} T/j`;
-      if(totalTarget>0&&rateTon>1){const remH=(totalTarget-totalPumpedAll)/1000/rateTon;if(remH<=0)eta='≥ Target';else if(remH<200){const ed=new Date(ms+remH*3600000);eta=`${pad(ed.getDate())}/${pad(ed.getMonth()+1)} ${pad(ed.getHours())}:${pad(ed.getMinutes())}`;}}
+      if(totalTarget>0&&rateTon>1){const remH=(totalTarget-totalPumpedAll)/1000/rateTon;if(remH<=0)eta='≥ Target';else if(remH<200){const ed=new Date(ms+remH*3600000);eta=`${pad(ed.getDate())}/${pad(ed.getMonth()+1)} ${pad(ed.getHours())}:${pad(ed.getMinutes())}:${pad(ed.getSeconds())}`;}}
     }
     prevPerTank[lg.tankId]={ms,w:curW};
-    html+=`<tr><td style="font-weight:700;">${esc(formatDT(lg.time,'short'))}</td><td><strong>OST ${lg.tankId}</strong></td><td>${fmt(lg.s,1)} cm</td><td>${fmt(lg.temp,1)}°C</td><td>${fmt(curW)} kg</td><td>${pumpedFromTank!==null?fmt(pumpedFromTank)+' kg':'—'}</td><td style="font-weight:800;color:var(--teal-dark);">${totalPumpedAll>0?fmt(totalPumpedAll)+' kg':'—'}</td><td>${intRate}</td><td style="font-weight:700;color:var(--green);">${cumRate}</td><td style="font-weight:700;color:var(--red);">${eta}</td><td style="text-align:left;">${esc(lg.note||'—')}</td><td><button class="btn-mini" style="background:#fee2e2;color:#991b1b;" onclick="deleteHourlyLog(${i})">🗑️</button></td></tr>`;
+    html+=`<tr><td style="font-weight:700;">${esc(formatDT(lg.time,'sec'))}</td><td><strong>OST ${lg.tankId}</strong></td><td>${fmt(lg.s,1)} cm</td><td>${fmt(lg.temp,0)}°C</td><td>${fmt(curW)} kg</td><td>${pumpedFromTank!==null?fmt(pumpedFromTank)+' kg':'—'}</td><td style="font-weight:800;color:var(--teal-dark);">${totalPumpedAll>0?fmt(totalPumpedAll)+' kg':'—'}</td><td>${intRate}</td><td style="font-weight:700;color:var(--green);">${cumRate}</td><td style="font-weight:700;color:var(--red);">${eta}</td><td style="text-align:left;">${esc(lg.note||'—')}</td><td><button class="btn-mini" style="background:#fee2e2;color:#991b1b;" onclick="deleteHourlyLog(${i})">🗑️</button></td></tr>`;
   });
   tb.innerHTML=html;
 }
@@ -1424,7 +1532,7 @@ function hourlyCalc(){
 function shareHourlyWA(mode='last'){
   const C=hourlyCalc();if(!C.rows.length)return alert('Belum ada data cek pompa per jam.');
   const ship=$('ship').value||'Kapal',K=C.cv||C.totalTarget,sp=parseFloat($('pumpSpeed').value)||0;
-  const hm=ms=>{const d=new Date(ms);return `${pad(d.getHours())}.${pad(d.getMinutes())}`;};
+  const hm=ms=>{const d=new Date(ms);return `${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;};
   const etaTxt=(r)=>{if(r.reached)return 'target tercapai';if(!isf(r.etaMs))return '—';const a=new Date(r.etaMs),b=new Date(r.ms),same=a.toDateString()===b.toDateString();return hm(r.etaMs)+(same?'':` (${pad(a.getDate())}/${pad(a.getMonth()+1)})`);};
   const dur=ms=>{if(!isf(ms))return '—';const m=Math.round(ms/60000);return `${Math.floor(m/60)} j ${m%60} m`;};
   const line=r=>{const lg=r.lg,kur=C.totalTarget>0?fmt(Math.max(0,C.totalTarget-r.total))+' kg':'—';
@@ -1547,17 +1655,33 @@ function renderShipmentHistoryTable(){
     const ck=pK(it.meta?.contract)||0,jty=it.jetty?.name||JETTY_DEF(),tlist=normalizeTanksList(it.activeTanks),at=tlist.length?tlist.map(x=>`OST ${x}`).join(', '):'—';let bl=0;
     tlist.forEach(tid=>{const to=byId[tid],td=it[tid]||{},s0=pD(td.s0),t0=pD(td.t0),s1=pD(td.s1),t1=pD(td.t1_act||td.t1);if(to&&isf(s0)&&(td.dry1||isf(s1))){const a=calculateTank(to,s0,t0||50),b=td.dry1?{weight:0}:calculateTank(to,s1,t1||50);if(a&&b)bl+=(a.weight-b.weight);}});
     const dc=bl-ck,sf=shipFigureFor(k,it),dsf=sf-bl,dsp=bl>0?dsf/bl*100:0;
-    html+=`<tr ${k===activeShipId?'style="background:var(--teal-light);"':''}><td style="font-weight:700;">${esc(d)}</td><td style="font-weight:800;color:var(--teal-dark);">${esc(sn)}${heatTag(it)} ${k===activeShipId?'<span class="tag">Aktif</span>':''} ${it.finished?'<span class="tag" style="background:#dcfce7;color:#166534">✔ Selesai</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">Berjalan</span>'}</td><td><span class="tag">${esc(jty)}</span></td><td>${ck>0?fmt(ck)+' kg':'—'}</td><td style="font-weight:800;">${bl>0?fmt(bl)+' kg':'—'}</td><td style="color:${dc>=0?'var(--green)':'var(--red)'};font-weight:700;">${ck>0&&bl>0?(dc>0?'+':'')+fmt(dc)+' kg':'—'}</td><td style="font-weight:800;">${sf>0?fmt(sf)+' kg':'—'}</td><td style="color:${dsf>=0?'var(--green)':'var(--red)'};font-weight:700;">${sf>0&&bl>0?(dsf>0?'+':'')+fmt(dsf)+' kg<br><small>('+(dsp>0?'+':'')+fmt(dsp,3)+' %)</small>':'—'}</td><td><span style="font-size:11px;color:var(--muted);">${esc(at)}</span></td><td style="white-space:nowrap;"><button class="btn-mini" style="background:#086d63;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}')">🚢 Darat</button><button class="btn-mini" style="background:#0369a1;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}','ship-palka')">🛢️ Palka</button><button class="btn-mini" style="background:${it.heating?.logs?'#b45309':'#cbd5e1'};color:#fff;margin-right:4px;" onclick="viewShipHeating('${esc(k)}')">🔥 Heating</button><button class="btn-mini" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;" onclick="deleteShipmentRecord('${esc(k)}')">🗑️</button></td></tr>`;
+    html+=`<tr ${k===activeShipId?'style="background:var(--teal-light);"':''}><td style="font-weight:700;">${esc(d)}</td><td style="font-weight:800;color:var(--teal-dark);">${esc(sn)}${heatTag(it,k)} ${k===activeShipId?'<span class="tag">Aktif</span>':''} ${it.finished?'<span class="tag" style="background:#dcfce7;color:#166534">✔ Selesai</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">Berjalan</span>'}</td><td><span class="tag">${esc(jty)}</span></td><td>${ck>0?fmt(ck)+' kg':'—'}</td><td style="font-weight:800;">${bl>0?fmt(bl)+' kg':'—'}</td><td style="color:${dc>=0?'var(--green)':'var(--red)'};font-weight:700;">${ck>0&&bl>0?(dc>0?'+':'')+fmt(dc)+' kg':'—'}</td><td style="font-weight:800;">${sf>0?fmt(sf)+' kg':'—'}</td><td style="color:${dsf>=0?'var(--green)':'var(--red)'};font-weight:700;">${sf>0&&bl>0?(dsf>0?'+':'')+fmt(dsf)+' kg<br><small>('+(dsp>0?'+':'')+fmt(dsp,3)+' %)</small>':'—'}</td><td><span style="font-size:11px;color:var(--muted);">${esc(at)}</span></td><td style="white-space:nowrap;"><button class="btn-mini" style="background:#086d63;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}')">🚢 Darat</button><button class="btn-mini" style="background:#0369a1;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}','ship-palka')">🛢️ Palka</button><button class="btn-mini" style="background:${it.heating?.logs?'#b45309':'#cbd5e1'};color:#fff;margin-right:4px;" onclick="openShipHeating('${esc(k)}')">🔥 Heating</button><button class="btn-mini" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;" onclick="deleteShipmentRecord('${esc(k)}')">🗑️</button></td></tr>`;
   });
   tb.innerHTML=html||`<tr><td colspan="10" style="text-align:center;padding:16px;color:var(--muted)">Tidak ditemukan kapal.</td></tr>`;
 }
-/* Lihat riwayat heating satu kapal tanpa mengubah form Heating yang sedang diisi */
-function viewShipHeating(k){
-  const g=savedShipmentHistory[k]?.heating,logs=g&&g.logs?Object.values(g.logs):[];
-  if(!logs.length)return alert('Belum ada catatan heating untuk kapal ini.');
-  const keep=savedHeating,ids=[...new Set(logs.flatMap(l=>Object.keys(l.temps||{}).map(t=>Number(t.slice(1)))))].sort((a,b)=>a-b);
-  try{savedHeating=normHeating({...JSON.parse(JSON.stringify(g)),logs:JSON.parse(JSON.stringify(logs)),ship:savedShipmentHistory[k].meta?.ship||'',tanks:ids,shareMode:'all'});generateHeatingImage();}
-  finally{savedHeating=keep;}
+/* Aksi Riwayat: buka menu Heating untuk kapal tersebut */
+function openShipHeating(k){
+  const it=savedShipmentHistory[k];if(!it)return;
+  const g=it.heating||{},logs=JSON.parse(JSON.stringify(Object.values(g.logs||[]))),ship=it.meta?.ship||'',H=savedHeating;
+  if(!logs.length&&it.finished)return alert('Kapal ini sudah selesai dan tidak punya catatan heating.');
+  /* form Heating kapal yang sama tidak ditimpa: bisa lebih baru daripada riwayat */
+  const same=ship&&normName(H.ship)===normName(ship)&&(!it.finished||H.logs.some(l=>logs.some(x=>x.id===l.id)));
+  if(!same){
+    const used=H.logs.length||Object.keys(H.base||{}).length;
+    if(used){
+      if(!confirm(`Buka Heating ${ship||'Tanpa Nama Kapal'}?\nForm Heating ${H.ship||'tanpa nama kapal'} yang sedang terbuka akan diganti (bisa dikembalikan lewat Restore).`))return;
+      pushUndoSnapshot(`Form Heating ${H.ship||''}`,'heating',H);
+    }
+    const ids=[...new Set(logs.flatMap(l=>Object.keys(l.temps||{}).map(t=>Number(t.slice(1)))))];
+    /* tangki yang punya catatan didahulukan agar tidak tersembunyi */
+    let tanks=[...new Set([...ids,...normalizeTanksList(g.tanks)])];if(!tanks.length)tanks=normalizeTanksList(it.activeTanks);
+    savedHeating=normHeating({date:g.date||it.meta?.date,target:g.target,ship,tanks:tanks.slice(0,4).sort((a,b)=>a-b),logs,base:JSON.parse(JSON.stringify(g.base||{})),shareMode:'all'});
+    Object.keys(heatManual).forEach(x=>delete heatManual[x]);
+    ['htBase','htInputs'].forEach(x=>{$(x).innerHTML='';});$('htBase').dataset.sig='';$('htTime').value='';$('htNote').value='';
+    saveHeating();
+  }
+  flushPendingShipCloud(activeShipId);loadShipmentDataById(k,true);
+  setTab('daily');setSndMode('heat');loadHeatingToForm();
 }
 function loadShipmentFromHistory(k,tab){flushPendingShipCloud(activeShipId);loadShipmentDataById(k,true);setTab(tab||'sounding');}
 function deleteShipmentRecord(k){
@@ -1737,8 +1861,8 @@ function pullBLFromSoundingTab(silent=false){if(palkaIsLocked()){if(!silent)palk
 function syncShipFigureToShipmentTab(){const sf=pK($('palkaSumShipFigure').textContent)||0;if(sf<=0)return alert('Total Ship Figure masih 0 Kg.');$('shipSounding').value=fT(sf);saveMeta();updateTimesAndRecalc();setTab('sounding');alert(`✅ Disalin ${fmt(sf)} Kg ke Sounding Kapal!`);}
 function clearPalkaInputs(){
   if(palkaBlocked())return;
-  if(!confirm('Kosongkan semua angka sounding palka kapal? (Cadangan Restore otomatis disimpan)'))return;
-  pushUndoSnapshot('Kosongkan Tabel Palka','palka',savedPalkaData);
+  if(!confirm('Buat Form Baru Palka? Semua angka sounding palka dimulai dari nol (cadangan Restore otomatis disimpan).'))return;
+  pushUndoSnapshot('Form Baru Palka','palka',savedPalkaData);
   qa('#palkaTableBody input').forEach(i=>{if(i.classList.contains('pk-corr'))i.value='1.0000';else if(!i.classList.contains('pk-no'))i.value='';});
   recalcPalka();savePalkaData();
 }
@@ -1887,6 +2011,7 @@ function recalcDaily(upload=true){
   let sumW=0,sumWB=0,sumCompW=0,sumCompWB=0,wbCompCnt=0,sumE=0,sumTrk=0,sumOut=0,soundedCnt=0;
   const grp={};ENTITY_GROUPS.forEach(g=>grp[g.key]={name:g.name,sounding:0,wb:0,cap:0});
   const ad=$('dailyDate').value||todayLocal(),tolRaw=pD($('dailyTolLimit')?.value||'0.25'),tol=(isf(tolRaw)&&tolRaw>=0)?tolRaw:0.25,cleanDay={};
+  if(ad>=todayLocal())qa('[data-daily-tank] [data-dk="t"],[data-card-tank] [data-dk="t"]').forEach(e=>{if(e.value&&e!==document.activeElement)e.value=bulatTxt(e.value);});
   for(const t of TANKS_CONFIG){
     const row=q(`tr[data-daily-tank="${t.id}"]`),card=q(`div[data-card-tank="${t.id}"]`);if(!row&&!card)continue;
     const g=k=>(row||card).querySelector(`[data-dk="${k}"]`).value;
@@ -1944,6 +2069,7 @@ function recalcDaily(upload=true){
     },400);
   }
   updateStockDashboard();renderMonthlyRecap();
+  setTimeout(()=>{fillHeatStock();updateHeatLive();},0);
 }
 
 function renderMonthlyRecap(){
@@ -1992,7 +2118,7 @@ function getDailyTankSnapshot(tid){
 }
 function shareDailySingleTankWA(tid){
   const t=byId[tid],ds=$('dailyDate').value,d=getDailyTankSnapshot(t.id),s=pD(d.s),temp=pD(d.t),res=calcDailyRes(t,d),wb=pK(d.wb),pct=res?fmt((res.weight/t.maxCapKg)*100,1):0;
-  let txt=`*Laporan Sounding OST ${t.id} (${t.name}) - BMHB*\nTanggal: ${ds}\n- Sounding: ${d.dry?'KURAS (0 Kg)':fmt(s,1)+' cm'} | Suhu: ${fmt(temp,1)}°C\n`;
+  let txt=`*Laporan Sounding OST ${t.id} (${t.name}) - BMHB*\nTanggal: ${ds}\n- Sounding: ${d.dry?'KURAS (0 Kg)':fmt(s,1)+' cm'} | Suhu: ${fmt(temp,0)}°C\n`;
   if(res)txt+=`- Stok Sounding: ${fmt(res.weight)} Kg (*${pct}% Terisi*)\n- Stok WB: ${isf(wb)?fmt(wb)+' Kg (Diff: '+fmt(res.weight-wb)+' Kg)':'—'}\n- Ruang Kosong: ${fmt(Math.max(0,t.maxCapKg-res.weight))} Kg\n`;
   if(d.ffa||d.moist||d.dirt)txt+=`- Mutu Lab: FFA ${d.ffa||'—'}% | Moist ${d.moist||'—'}% | Dirt ${(isf(pD(d.moist))&&pD(d.moist)<=DIRT_MOIST_LIMIT&&!d.dirt)?'tdk perlu':(d.dirt||'—')+'%'}${isf(miOf(d.moist,d.dirt))?' | M&I '+fmt(miOf(d.moist,d.dirt),2)+'%':''}\n`;
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(txt)}`,'_blank');
@@ -2012,7 +2138,7 @@ function generateDailySingleTankImage(tid){
   cBox(ctx,35,130,w-70,365,10,'#fff');
   dm(ctx,60,152,'Tangki',`OST ${t.id} (${t.name})`,'#11282c','16.5px',185);dm(ctx,260,152,'Entitas & Mutu',`${t.owner} (${t.cert})`,'#0284c7','15.5px',225);dm(ctx,500,152,'Kapasitas (+200T)',`${(t.maxCapKg/1000).toLocaleString('id-ID')} Ton`,'#b91c1c','16.5px',195);dm(ctx,710,152,'Mutu Lab (FFA/M/D)',`${d.ffa||'—'}% / ${d.moist||'—'}% / ${d.dirt||'—'}%`,'#086d63','13.5px',170);
   ctx.strokeStyle='#d1deda';ctx.beginPath();ctx.moveTo(60,208);ctx.lineTo(w-60,208);ctx.stroke();
-  dm(ctx,60,225,'Sounding',d.dry?'KURAS (0 Kg)':(isf(s)?`${fmt(s,1)} cm`:'—'),d.dry?'#dc2626':'#11282c','15.5px');dm(ctx,200,225,'Suhu / Density',isf(temp)&&res?`${fmt(temp,1)}°C / ${fmt(res.density,4)}`:'—','#11282c','14.5px');dm(ctx,400,225,'Stok Kemarin',wbP>0?`${fmt(wbP)} Kg`:'—','#b45309','15px');dm(ctx,560,225,'Terima Truk (+)',trk>0?`+${fmt(trk)} Kg`:'0 Kg','#047857','15px');dm(ctx,730,225,'Keluar Kapal (-)',outK>0?`-${fmt(outK)} Kg`:'0 Kg','#1d4ed8','15px');
+  dm(ctx,60,225,'Sounding',d.dry?'KURAS (0 Kg)':(isf(s)?`${fmt(s,1)} cm`:'—'),d.dry?'#dc2626':'#11282c','15.5px');dm(ctx,200,225,'Suhu / Density',isf(temp)&&res?`${fmt(temp,0)}°C / ${fmt(res.density,4)}`:'—','#11282c','14.5px');dm(ctx,400,225,'Stok Kemarin',wbP>0?`${fmt(wbP)} Kg`:'—','#b45309','15px');dm(ctx,560,225,'Terima Truk (+)',trk>0?`+${fmt(trk)} Kg`:'0 Kg','#047857','15px');dm(ctx,730,225,'Keluar Kapal (-)',outK>0?`-${fmt(outK)} Kg`:'0 Kg','#1d4ed8','15px');
   cBox(ctx,60,310,w-120,145,10,'#f0fdf9','#bce1d8',1.5);
   dm(ctx,80,328,'Stok Sounding',res?`${fmt(res.weight)} Kg`:'—','#073f3a','18px');dm(ctx,280,328,'% Terisi Tangki',res?`${fmt(pct,1)} %`:'—',pct>92?'#dc2626':'#086d63','18px');dm(ctx,460,328,'Stok Buku WB',isf(wb)?`${fmt(wb)} Kg`:'—','#11282c','16px');dm(ctx,660,328,'Ruang Kosong',`${fmt(res?Math.max(0,t.maxCapKg-res.weight):t.maxCapKg)} Kg`,'#dc2626','17px');
   if(res&&isf(wb)){const df=res.weight-wb;dm(ctx,80,395,'Selisih vs Stok WB',`${df>0?'+':''}${fmt(df)} Kg${wb>0?' ('+fmt((df/wb)*100,3)+'%)':''}`,df>=0?'#16a34a':'#dc2626','16px');}
@@ -2050,7 +2176,7 @@ function generateDailyAllImage(){
     if(wb>0){sumWB+=wb;if(grp[t.owner])grp[t.owner].wb+=wb;}if(trk>0)sumTrk+=trk;if(outK>0)sumOut+=outK;
     cTxt(ctx,`OST ${t.id}`,50,ry,'#11282c','bold 11px');cTxt(ctx,`${t.owner} (${t.product})`,115,ry,'#11282c','10px');cTxt(ctx,`${(t.maxCapKg/1000).toLocaleString('id-ID')} T`,235,ry,'#11282c','10.5px');
     cTxt(ctx,d.dry?'KURAS':(isf(s)?fmt(s,1):'—'),310,ry,d.dry?'#dc2626':'#11282c','10.5px');
-    cTxt(ctx,isf(temp)?`${fmt(temp,1)}°`:'—',365,ry,'#11282c','10.5px');
+    cTxt(ctx,isf(temp)?`${fmt(temp,0)}°`:'—',365,ry,'#11282c','10.5px');
     cTxt(ctx,res?fmt(res.volume):'—',415,ry,'#11282c','10.5px');
     cTxt(ctx,res?fmt(res.weight):'—',505,ry,'#11282c','bold 11px');cTxt(ctx,res?`${fmt(pct,1)}%`:'—',605,ry,pct>92?'#dc2626':'#086d63','10.5px');
     cTxt(ctx,wbP>0?fmt(wbP):'—',660,ry,'#b45309','10px');cTxt(ctx,trk>0?`+${fmt(trk)}`:'0',750,ry,'#047857','10.5px');cTxt(ctx,outK>0?`-${fmt(outK)}`:'0',830,ry,'#1d4ed8','10.5px');cTxt(ctx,isf(wb)?fmt(wb):'—',910,ry,'#11282c','10.5px');
@@ -2077,8 +2203,8 @@ function updateStockDashboard(){
     let s=pD(d.s),temp=pD(d.t),wb=pK(d.wb);
     const res=calcDailyRes(t,d),w=res?res.weight:0;ts+=w;if(isf(wb)&&wb>0)tw+=wb;
     const ek=Math.max(0,t.maxCapKg-w),pct=t.maxCapKg>0?Math.min(100,Math.max(0,(w/t.maxCapKg)*100)):0,dwb=(res&&isf(wb))?(w-wb):null,pko=t.product==='PKO';
-    cards+=`<div class="tank-3d-card"><div class="tank-3d-head"><div><span class="tank-3d-title">OST ${t.id} · ${esc(t.name)}</span><div style="font-size:11px;color:var(--muted);">${esc(t.owner)} (${esc(t.cert)})</div></div><span class="tag ${pko?'':'entity'}">${esc(t.product)}</span></div><div class="tank-3d-body-wrap"><div class="tank-cylinder-stage"><div class="tank-cylinder"><div class="tank-cap-top"></div><div class="tank-empty-space" style="opacity:${pct>88?0.3:1};">${ek>0?(ek/1000).toFixed(0)+' T':'PENUH'}</div><div class="tank-liquid ${pko?'liquid-pko':'liquid-cpo'}" style="height:${pct}%;"><div class="liquid-surface-wave"></div></div><div class="tank-grad-ruler"><div class="ruler-tick"></div><div class="ruler-tick"></div><div class="ruler-tick"></div><div class="ruler-tick"></div></div></div></div><div class="tank-3d-stats"><div class="tank-stat-row"><span>Sounding:</span><strong>${d.dry?'KURAS':(isf(s)?fmt(s,1)+' cm':'—')}</strong></div><div class="tank-stat-row"><span>Suhu:</span><strong>${isf(temp)?fmt(temp,1)+' °C':'—'}</strong></div><div class="tank-stat-row"><span>Stok Fisik:</span><strong style="color:var(--teal-dark);font-size:13.5px;">${res?(d.dry?'0 kg (KURAS)':fmt(w)+' kg'):'—'}</strong></div><div class="tank-stat-row"><span>Keterisian:</span><strong style="color:${pct>92?'var(--red)':'var(--teal)'};font-size:14px;">${fmt(pct,1)}%</strong></div><div class="tank-stat-row" style="border-top:1px dashed var(--line);padding-top:4px;margin-top:2px;"><span style="color:var(--red);font-weight:800;">Ruang Kosong:</span><strong style="color:var(--red);">${fmt(ek)} kg</strong></div></div></div><div style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;background:var(--surface-alt);padding:6px 9px;border-radius:7px;"><span>Kap. Max: ${(t.maxCapKg/1000).toLocaleString('id-ID')} T</span><span>Diff WB: <b style="color:${dwb===null?'inherit':(dwb>=0?'var(--green)':'var(--red)')};">${dwb!==null?(dwb>0?'+':'')+fmt(dwb)+' kg':'—'}</b></span></div></div>`;
-    rows+=`<tr><td><strong>OST ${t.id}</strong> (${esc(t.name)})</td><td><span class="tag">${esc(t.product)}</span></td><td><span class="tag entity">${esc(t.owner)} (${esc(t.cert)})</span></td><td>${fmt(t.baseCapKg)} kg</td><td><strong style="color:var(--red);">${fmt(t.maxCapKg)} kg</strong></td><td>${d.dry?'KURAS':(isf(s)?fmt(s,1):'—')}</td><td>${isf(temp)?fmt(temp,1):'—'}</td><td><strong>${res?fmt(w)+' kg':'—'}</strong></td><td>${isf(wb)?fmt(wb)+' kg':'—'}</td><td style="color:${dwb!==null?(dwb>=0?'var(--green)':'var(--red)'):'inherit'};font-weight:700;">${dwb!==null?(dwb>0?'+':'')+fmt(dwb)+' kg':'—'}</td><td style="font-weight:800;color:var(--red);">${fmt(ek)} kg</td><td><div style="display:flex;align-items:center;gap:6px;"><div style="background:#e3ece9;border-radius:5px;height:12px;overflow:hidden;width:100%;"><div style="width:${pct.toFixed(1)}%;height:100%;background:${pct>92?'var(--red)':'var(--teal)'};"></div></div><span style="font-size:11px;font-weight:700;min-width:36px;text-align:right;">${pct.toFixed(1)}%</span></div></td></tr>`;
+    cards+=`<div class="tank-3d-card"><div class="tank-3d-head"><div><span class="tank-3d-title">OST ${t.id} · ${esc(t.name)}</span><div style="font-size:11px;color:var(--muted);">${esc(t.owner)} (${esc(t.cert)})</div></div><span class="tag ${pko?'':'entity'}">${esc(t.product)}</span></div><div class="tank-3d-body-wrap"><div class="tank-cylinder-stage"><div class="tank-cylinder"><div class="tank-cap-top"></div><div class="tank-empty-space" style="opacity:${pct>88?0.3:1};">${ek>0?(ek/1000).toFixed(0)+' T':'PENUH'}</div><div class="tank-liquid ${pko?'liquid-pko':'liquid-cpo'}" style="height:${pct}%;"><div class="liquid-surface-wave"></div></div><div class="tank-grad-ruler"><div class="ruler-tick"></div><div class="ruler-tick"></div><div class="ruler-tick"></div><div class="ruler-tick"></div></div></div></div><div class="tank-3d-stats"><div class="tank-stat-row"><span>Sounding:</span><strong>${d.dry?'KURAS':(isf(s)?fmt(s,1)+' cm':'—')}</strong></div><div class="tank-stat-row"><span>Suhu:</span><strong>${isf(temp)?fmt(temp,0)+' °C':'—'}</strong></div><div class="tank-stat-row"><span>Stok Fisik:</span><strong style="color:var(--teal-dark);font-size:13.5px;">${res?(d.dry?'0 kg (KURAS)':fmt(w)+' kg'):'—'}</strong></div><div class="tank-stat-row"><span>Keterisian:</span><strong style="color:${pct>92?'var(--red)':'var(--teal)'};font-size:14px;">${fmt(pct,1)}%</strong></div><div class="tank-stat-row" style="border-top:1px dashed var(--line);padding-top:4px;margin-top:2px;"><span style="color:var(--red);font-weight:800;">Ruang Kosong:</span><strong style="color:var(--red);">${fmt(ek)} kg</strong></div></div></div><div style="font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;background:var(--surface-alt);padding:6px 9px;border-radius:7px;"><span>Kap. Max: ${(t.maxCapKg/1000).toLocaleString('id-ID')} T</span><span>Diff WB: <b style="color:${dwb===null?'inherit':(dwb>=0?'var(--green)':'var(--red)')};">${dwb!==null?(dwb>0?'+':'')+fmt(dwb)+' kg':'—'}</b></span></div></div>`;
+    rows+=`<tr><td><strong>OST ${t.id}</strong> (${esc(t.name)})</td><td><span class="tag">${esc(t.product)}</span></td><td><span class="tag entity">${esc(t.owner)} (${esc(t.cert)})</span></td><td>${fmt(t.baseCapKg)} kg</td><td><strong style="color:var(--red);">${fmt(t.maxCapKg)} kg</strong></td><td>${d.dry?'KURAS':(isf(s)?fmt(s,1):'—')}</td><td>${isf(temp)?fmt(temp,0):'—'}</td><td><strong>${res?fmt(w)+' kg':'—'}</strong></td><td>${isf(wb)?fmt(wb)+' kg':'—'}</td><td style="color:${dwb!==null?(dwb>=0?'var(--green)':'var(--red)'):'inherit'};font-weight:700;">${dwb!==null?(dwb>0?'+':'')+fmt(dwb)+' kg':'—'}</td><td style="font-weight:800;color:var(--red);">${fmt(ek)} kg</td><td><div style="display:flex;align-items:center;gap:6px;"><div style="background:#e3ece9;border-radius:5px;height:12px;overflow:hidden;width:100%;"><div style="width:${pct.toFixed(1)}%;height:100%;background:${pct>92?'var(--red)':'var(--teal)'};"></div></div><span style="font-size:11px;font-weight:700;min-width:36px;text-align:right;">${pct.toFixed(1)}%</span></div></td></tr>`;
   });
   const ge=Math.max(0,tm-ts),gp=tm>0?((ts/tm)*100):0,gd=ts-tw;
   rows+=`<tr style="background:var(--teal-light);color:var(--teal-dark);font-weight:800;"><td>TOTAL</td><td>—</td><td>—</td><td>${fmt(tn)} kg</td><td style="color:var(--red);">${fmt(tm)} kg</td><td>—</td><td>—</td><td>${fmt(ts)} kg</td><td>${fmt(tw)} kg</td><td style="color:${gd>=0?'var(--green)':'var(--red)'};font-weight:800;">${(gd>0?'+':'')+fmt(gd)} kg</td><td style="color:var(--red);font-weight:900;">${fmt(ge)} kg</td><td><div style="display:flex;align-items:center;gap:6px;"><div style="background:#cbd5e1;border-radius:5px;height:12px;overflow:hidden;width:100%;"><div style="width:${gp.toFixed(1)}%;height:100%;background:${gp>92?'var(--red)':'var(--teal)'};"></div></div><span style="font-size:11px;font-weight:700;min-width:36px;text-align:right;">${fmt(gp,1)}%</span></div></td></tr>`;
@@ -2193,7 +2319,7 @@ function generateReportImage(type){
     const sc=tm.rows.find(x=>x.id===r.id)||{},prv=i>0?al[i-1]:null,buf=!!(prv&&prv.dry1&&!r.dry1),wait=!isf(r.s0);
     cBox(ctx,35,cy,w-70,140,10,'#fff');cBox(ctx,50,cy+12,175,24,6,'#def0ec');cTxt(ctx,`${r.tank} · ${r.product}`,58,cy+28,'#085e54','bold 11.5px','left',160);
     if(r.dry1){cBox(ctx,235,cy+12,70,24,6,'#fee2e2');cTxt(ctx,'KURAS',270,cy+28,'#991b1b','bold 10.5px','center');}else if(buf){cBox(ctx,235,cy+12,70,24,6,'#fef3c7');cTxt(ctx,'LANJUT',270,cy+28,'#92400e','bold 10.5px','center');}ctx.textAlign='left';
-    dm(ctx,50,cy+45,'Sounding Awal',wait?'Menunggu suhu':`${fmt(r.s0,1)} cm (${fmt(r.t0,1)}°C)`,wait?'#b45309':'#11282c','14.5px');dm(ctx,225,cy+45,'Stok Sounding',r.a?`${fmt(r.a.weight)} Kg`:'—','#11282c','14.5px');dm(ctx,395,cy+45,'Stok Buku WB',r.wb>0?`${fmt(r.wb)} Kg`:'—','#11282c','14.5px');
+    dm(ctx,50,cy+45,'Sounding Awal',wait?'Menunggu suhu':`${fmt(r.s0,1)} cm (${fmt(r.t0,0)}°C)`,wait?'#b45309':'#11282c','14.5px');dm(ctx,225,cy+45,'Stok Sounding',r.a?`${fmt(r.a.weight)} Kg`:'—','#11282c','14.5px');dm(ctx,395,cy+45,'Stok Buku WB',r.wb>0?`${fmt(r.wb)} Kg`:'—','#11282c','14.5px');
     if(r.a&&r.wb>0){const dw=r.a.weight-r.wb,sg_=dw>0?'+':'';dm(ctx,545,cy+45,'Selisih vs WB',`${sg_}${fmt(dw)} Kg (${sg_}${fmt(dw/r.wb*100,2)}%)`,dw>=0?'#16a34a':'#dc2626','13px');}else dm(ctx,545,cy+45,'Mutu Lab',isf(r.ffa)?`FFA ${fmt(r.ffa,2)}%`:'—','#086d63','13px');
     const tg=r.dry1?`KURAS HABIS · ${r.targetKg>0?fmt(r.targetKg)+' Kg (seluruh stok)':'isi Sounding Awal'}`:(r.targetKg>0?`${fmt(r.targetKg)} Kg${r.targetAuto?' (sisa kontrak)':''}`:'Sesuai Kontrak');
     cTxt(ctx,`Target Muat: ${tg}${isf(r.ffa)?' · FFA '+fmt(r.ffa,2)+'%':''}${isf(r.mi)?' | M&I '+fmt(r.mi,2)+'%':''}${r.a?' · Density awal '+fmt(r.a.density,4):''}`,50,cy+92,'#086d63','bold 11.5px','left',660);
@@ -2238,8 +2364,8 @@ function generateStopReportImage(){
     const sc=sch.find(x=>x.id===r.id)||{},prv=i>0?al[i-1]:null,rcv=!!(prv&&prv.dry1&&!r.dry1),mm=ms=>ms>0?`${Math.floor(ms/3600000)}j ${Math.floor(ms/60000)%60}m`:'—';
     cBox(ctx,35,cy,w-70,122,10,'#fff');cBox(ctx,50,cy+12,175,23,6,'#def0ec');cTxt(ctx,`${r.tank} · ${r.product}`,58,cy+27,'#085e54','bold 11.5px','left',160);
     if(r.dry1){cBox(ctx,235,cy+12,70,23,6,'#fee2e2');cTxt(ctx,'KURAS',270,cy+27,'#991b1b','bold 10.5px','center');}else if(rcv){cBox(ctx,235,cy+12,105,23,6,'#fef3c7');cTxt(ctx,'TERIMA KURAS',287,cy+27,'#92400e','bold 10.5px','center');}ctx.textAlign='left';
-    dm(ctx,50,cy+44,'Sounding Awal',isf(r.s0)?`${fmt(r.s0,1)} cm (${fmt(r.t0,1)}°C)`:'—','#11282c','13.5px');
-    dm(ctx,205,cy+44,'Sounding Akhir',r.dry1?'KURAS (0 Kg)':(isf(r.s1)?`${fmt(r.s1,1)} cm (${fmt(r.t1,1)}°C)`:'—'),r.dry1?'#dc2626':'#11282c','13.5px');
+    dm(ctx,50,cy+44,'Sounding Awal',isf(r.s0)?`${fmt(r.s0,1)} cm (${fmt(r.t0,0)}°C)`:'—','#11282c','13.5px');
+    dm(ctx,205,cy+44,'Sounding Akhir',r.dry1?'KURAS (0 Kg)':(isf(r.s1)?`${fmt(r.s1,1)} cm (${fmt(r.t1,0)}°C)`:'—'),r.dry1?'#dc2626':'#11282c','13.5px');
     dm(ctx,360,cy+44,'Stok Awal (Kg)',r.a?`${fmt(r.a.weight)} Kg`:'—','#11282c','13.5px');dm(ctx,510,cy+44,'Stok Akhir (Kg)',r.b?`${fmt(r.b.weight)} Kg`:'—','#11282c','13.5px');
     cTxt(ctx,`Density awal ${r.a?fmt(r.a.density,4):'—'} · akhir ${r.b?fmt(r.b.density,4):'—'}  |  Lab: FFA ${isf(r.ffa)?fmt(r.ffa,2)+'%':'—'} · Moist ${isf(r.moist)?fmt(r.moist,2)+'%':'—'} · Dirt ${isf(r.dirt)?fmt(r.dirt,2)+'%':(isf(r.moist)&&!r.needDirt?'tdk perlu':'—')}${isf(r.mi)?' · M&I '+fmt(r.mi,2)+'%':''}`,50,cy+92,'#41595d','11.5px','left',640);
     const F=x=>formatDT(tkVal(r.id,x),'short'),bw=blowNeeded(r.id)?F('blowAkhir'):'tidak perlu';
@@ -2355,7 +2481,8 @@ function importFullBackupJSON(event){
       if(p.daily_history){savedDailyHistory=p.daily_history;lsS('bmhb_daily_history_records',savedDailyHistory);if(db)writes.push(db.ref('bmhb_data/daily_history').set(savedDailyHistory));}
       if(p.heating_data){savedHeating=normHeating(p.heating_data);lsS('bmhb_heating_v1',savedHeating);if(db)writes.push(db.ref('bmhb_data/heating').set(savedHeating));}
       if(p.palka_data){savedPalkaData=p.palka_data;lsS('bmhb_palka_sheet_v1',savedPalkaData);if(db)writes.push(db.ref('bmhb_data/palka_data').set(savedPalkaData));}
-      if(p.calibration_data){TANKS_CONFIG=p.calibration_data.tanks;CALIBRATION_ANCHORS=p.calibration_data.anchors;lsS('bmhb_custom_tanks_config',TANKS_CONFIG);lsS('bmhb_custom_calibration',CALIBRATION_ANCHORS);if(db)writes.push(db.ref('bmhb_data/calibration_data').set(p.calibration_data));}      if(p.settings&&typeof p.settings==='object'){const curPass=SETTINGS.pass;SETTINGS=Object.assign({},SETTINGS,p.settings);if(curPass&&!p.settings.pass)SETTINGS.pass=curPass;lsS('bmhb_settings_v1',SETTINGS);if(db)writes.push(db.ref('bmhb_data/settings').set(SETTINGS));}
+      if(p.calibration_data){TANKS_CONFIG=p.calibration_data.tanks;CALIBRATION_ANCHORS=p.calibration_data.anchors;lsS('bmhb_custom_tanks_config',TANKS_CONFIG);lsS('bmhb_custom_calibration',CALIBRATION_ANCHORS);if(db)writes.push(db.ref('bmhb_data/calibration_data').set(p.calibration_data));}
+      if(p.settings&&typeof p.settings==='object'){const curPass=SETTINGS.pass;SETTINGS=Object.assign({},SETTINGS,p.settings);if(curPass&&!p.settings.pass)SETTINGS.pass=curPass;lsS('bmhb_settings_v1',SETTINGS);if(db)writes.push(db.ref('bmhb_data/settings').set(SETTINGS));}
       if(db&&writes.length){setCloudBadge('connecting','💾 Menyinkronkan Restore ke Cloud...');await waitCloudWrites(writes);}
       alert('✅ Full Backup berhasil direstore! Halaman akan dimuat ulang.');location.reload();
     }catch(err){alert('Gagal Restore JSON: '+err.message);}
@@ -2400,7 +2527,7 @@ $('csvDaily').addEventListener('click',()=>{
 const LOGKEYS={s0:'Sounding Awal',t0:'Suhu Awal',s1:'Sounding Akhir',t1_act:'Suhu Akhir',wb:'Stok WB',targetKg:'Target Muat',ffa:'FFA',moist:'Moisture',dirt:'Dirt',startP:'Start Pompa',stopP:'Stop Pompa',tS0:'Jam Sounding Awal',tS1:'Jam Sounding Akhir',blowAkhir:'Blow Akhir',blowAwal:'Blow Awal',kurasE:'Kuras Selesai (Tangki Kosong)',kurasS:'Tim Kuras Masuk',kurasH:'Estimasi Durasi Kuras'};
 const LOGIDS={contract:'Kontrak (IP)',shipSounding:'Sounding Kapal',ship:'Nama Kapal',jtyTiba:'Tiba Kumai',jtySandar:'Kapal Sandar',jtyMeeting:'Meeting Sandar',jtyPalka:'Cek Palka',jtyConnect:'Hose Connect',jtyBlowAwal:'Blow Awal',jtyDisconnect:'Disconnect Hose',jtyRencanaSounding:'Rencana Sounding Kapal'};
 const normKey=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');
-function autoT1(id){const lg=(saved.hourlyLogs||[]).filter(l=>l.tankId===id).slice(-1)[0];return lg&&isf(lg.temp)?lg.temp:NaN;}
+function autoT1(id){const lg=(saved.hourlyLogs||[]).filter(l=>l.tankId===id).slice(-1)[0];return lg&&isf(lg.temp)?bulat(lg.temp):NaN;}
 function dailyRef(tid){const date=$('date').value||todayLocal(),ks=Object.keys(savedDailyHistory||{}).filter(k=>k<=date&&savedDailyHistory[k]&&savedDailyHistory[k][tid]&&!savedDailyHistory[k][tid].dry&&isf(pD(savedDailyHistory[k][tid].s))).sort();if(!ks.length)return null;const k=ks[ks.length-1],d=savedDailyHistory[k][tid];return{date:k,s:pD(d.s),t:pD(d.t),d};}
 function spikeWarn(id,s0,a,wb){
   const w=[];
@@ -2542,6 +2669,7 @@ function normHeating(h){
   h.date=h.date||todayLocal();h.ship=h.ship||'';h.target=h.target||'';h.shareMode=h.shareMode||'all';
   h.tanks=Array.isArray(h.tanks)?h.tanks.map(Number):(h.tanks?Object.values(h.tanks).map(Number):[]);
   h.logs=Array.isArray(h.logs)?h.logs:(h.logs?Object.values(h.logs):[]);h.logs.forEach(l=>{if(!l.temps)l.temps={};});
+  h.base=h.base||{}; /* kondisi sebelum heating per tangki */
   return h;
 }
 let savedHeating=normHeating(lsG('bmhb_heating_v1',null)),heatCloudTimer=null;
@@ -2553,14 +2681,97 @@ function setSndMode(m,init){
   if(init)return;if(m==='heat')renderHeating();else recalcDaily(false);
 }
 function loadHeatingToForm(){const h=savedHeating;$('htDate').value=h.date;$('htShip').value=h.ship;$('htTarget').value=h.target;$('htShareMode').value=h.shareMode;renderHeating();}
-function heatMeta(){const h=savedHeating;h.date=$('htDate').value||todayLocal();h.ship=$('htShip').value.trim();h.target=$('htTarget').value.trim();h.shareMode=$('htShareMode').value;saveHeating();renderHeating();}
+/* Nama kapal diganti: tanya dulu, supaya catatan kapal lama tidak ikut ke kapal baru */
+function heatShipChanged(name){
+  const h=savedHeating,old=(h.ship||'').trim(),n=h.logs.length;
+  if(!name||normName(name)===normName(old)||!(n||Object.keys(h.base||{}).length))return;
+  if(!old&&!n)return;
+  const info=n?`${n} catatan heating (${[...new Set(h.logs.flatMap(l=>Object.keys(l.temps||{}).map(t=>'OST '+t.slice(1))))].join(', ')}, terakhir ${formatDT(h.logs[n-1].time,'short')})`:'data sebelum heating';
+  if(confirm(`Form ini berisi ${info} milik ${old||'kapal tanpa nama'}.\n\nOK = ${name} kapal BARU, mulai tanpa catatan lama.\nBatal = catatan itu memang milik ${name}.`)){
+    pushUndoSnapshot(`Form Heating ${old}`,'heating',h);
+    h.logs=[];h.base={};$('htBase').innerHTML='';$('htBase').dataset.sig='';$('htInputs').innerHTML='';
+  }else{h.logs.forEach(l=>l.ship=name);if(old)dropHeating(k=>normName(savedShipmentHistory[k].meta?.ship)===normName(old)&&!savedShipmentHistory[k].finished,new Set(h.logs.map(l=>l.id)));}
+}
+/* buang catatan heating tertentu dari Riwayat */
+function dropHeating(match,ids){
+  Object.keys(savedShipmentHistory).filter(match).forEach(k=>{const x=savedShipmentHistory[k],L=Object.values(x.heating?.logs||[]);if(!L.length)return;
+    const keep=L.filter(l=>!ids.has(l.id));if(keep.length===L.length)return;
+    if(keep.length)x.heating.logs=keep;else delete x.heating;
+    if(k===activeShipId){if(keep.length)saved.heating=x.heating;else saved.heating=null;}
+    if(db)db.ref(`bmhb_data/shipment_history/${k}`).set(x);});
+  lsS('bmhb_shipment_history_v1',savedShipmentHistory);
+}
+function removeShipHeating(k){
+  const x=savedShipmentHistory[k],L=Object.values(x?.heating?.logs||[]);if(!L.length)return;
+  const t=L.map(l=>l.time).sort();
+  if(!confirm(`Hapus ${L.length} catatan heating dari ${x.meta?.ship||'kapal ini'} (${formatDT(t[0],'short')} s/d ${formatDT(t[t.length-1],'short')})?\nData pengapalan lainnya tidak berubah. Bisa dikembalikan lewat Restore.`))return;
+  pushUndoSnapshot(`Heating ${x.meta?.ship||k}`,'shipment',{shipId:k,data:x});
+  const ids=new Set(L.map(l=>l.id));
+  dropHeating(i=>i===k,ids);
+  /* juga keluarkan dari form Heating agar tidak tersalin lagi */
+  if(savedHeating.logs.some(l=>ids.has(l.id))){savedHeating.logs=savedHeating.logs.filter(l=>!ids.has(l.id));saveHeating();renderHeating();}
+  if(k===activeShipId)saveMeta();
+  renderShipmentHistoryTable();
+}
+function heatMeta(){const h=savedHeating;heatShipChanged($('htShip').value.trim());h.date=$('htDate').value||todayLocal();h.ship=$('htShip').value.trim();h.target=$('htTarget').value.trim();h.shareMode=$('htShareMode').value;saveHeating();renderHeating();}
 function toggleHeatTank(id){
   const h=savedHeating,i=h.tanks.indexOf(id);
   if(i>=0)h.tanks.splice(i,1);else{if(h.tanks.length>=4)return alert('Maksimal 4 tangki dalam satu gambar heating.');h.tanks.push(id);h.tanks.sort((a,b)=>a-b);}
   saveHeating();renderHeating();
 }
+/* Sebelum heating: jam mulai, sounding, suhu atas/tengah/bawah */
+function heatBase(id){
+  const d=(savedHeating.base||{})['t'+id];if(!d||!d.time)return null;
+  const c=heatCalc(id,d);return{...c,time:d.time,ms:new Date(d.time).getTime(),temp:c.avg};
+}
+const LOAD_TEMP={CPO:[50,55],PKO:[40,45]}; /* suhu muat anjuran Codex CXC 36-1987 */
+function heatEval(id){
+  const b=heatBase(id),c=heatLatest(id);if(!b)return null;
+  const o={b,c,flags:[],hours:NaN,rise:NaN,perDay:NaN,dSnd:NaN},rg=LOAD_TEMP[byId[id]?.product];
+  if(c&&rg){if(c.temp>rg[1])o.flags.push(`Suhu di atas rentang muat ${rg[0]}–${rg[1]}°C`);o.range=`Rentang muat ${byId[id].product} ${rg[0]}–${rg[1]}°C: ${c.temp<rg[0]?'belum tercapai':(c.temp>rg[1]?'terlewati':'tercapai')}`;}
+  if(!c||!(new Date(c.time).getTime()>b.ms))return o;
+  o.hours=(new Date(c.time).getTime()-b.ms)/3600000;o.dSnd=c.s-b.s;
+  if(isf(b.temp)){o.rise=c.temp-b.temp;o.perDay=o.rise/o.hours*24;
+    if(o.rise>5*Math.max(1,o.hours/24))o.flags.push('Kenaikan melebihi anjuran maks. 5°C per 24 jam');
+    if(o.hours>=6&&o.rise<0.5)o.flags.push('Suhu hampir tidak naik, cek coil / steam');}
+  if(isf(o.dSnd)&&o.dSnd<-1)o.flags.push(`Sounding turun ${fmt(-o.dSnd,1)} cm, cek kebocoran / salah ukur`);
+  return o;
+}
+function heatEvalText(e){
+  const b=e.b,l1=`Mulai ${formatDT(b.time,'short')} · Sebelum: ${isf(b.temp)?fmt(b.temp,0)+'°C':'—'} (A ${f1(b.ta)}/T ${f1(b.tm)}/B ${f1(b.tb)}) · Snd ${f1(b.s)} cm`;
+  if(!isf(e.hours))return{l1,l2:['Belum ada pengecekan setelah jam mulai.',e.range].filter(Boolean).join(' · ')};
+  const m=Math.round(e.hours*60),dur=`${Math.floor(m/60)} j ${m%60} m`;
+  return{l1,l2:[`Lama ${dur}`,isf(e.rise)?`Naik ${sg1(e.rise)}°C (${fmt(e.rise/e.hours,2)}°C/jam)`:null,isf(e.dSnd)?`Sounding ${sg1(e.dSnd)} cm`:null,e.range].filter(Boolean).join(' · ')};
+}
+const sg1=v=>(v>0?'+':'')+fmt(v,1);
+function setHeatBase(id,k,v){
+  const h=savedHeating;h.base=h.base||{};const d=h.base['t'+id]||(h.base['t'+id]={});d[k]=v;
+  saveHeating();if(h.logs.length)heatShipment();renderHeating();
+}
+function renderHeatBase(){
+  const box=$('htBase');if(!box)return;const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean),sig=T.map(t=>t.id).join();
+  if(!T.length){box.dataset.sig='';box.innerHTML='<div class="heat-base-empty"><strong>⏱️ Sebelum Heating &amp; Evaluasi</strong><br>Pilih minimal 1 nomor tangki di atas untuk memunculkan form <strong>Jam Mulai Heating</strong>, sounding &amp; suhu awal, serta <strong>evaluasi otomatis</strong> (laju kenaikan °C/jam &amp; rentang muat Codex CXC 36-1987).</div>';return;}
+  if(box.dataset.sig!==sig){box.dataset.sig=sig;
+    const fld=(id,k,lab,type,ph)=>`<div class="field"><label>${lab}</label><input id="hb_${k}_${id}" ${type} placeholder="${ph}" onchange="setHeatBase(${id},'${k}',this.value)"></div>`,num='type="text" inputmode="decimal"';
+    box.innerHTML=T.map(t=>`<article class="tank"><div class="tankhead"><div class="tankname">${tkLabel(t)} · Sebelum Heating</div></div><div class="tankgrid">
+      <div class="field" style="grid-column:1/-1"><label>Jam Mulai Heating</label><div class="input-with-btn"><input id="hb_time_${t.id}" type="datetime-local" oninput="setHeatBase(${t.id},'time',this.value)" onchange="setHeatBase(${t.id},'time',this.value)"><button type="button" class="btn-mini" onclick="setNow('hb_time_${t.id}');setHeatBase(${t.id},'time',$('hb_time_${t.id}').value)">⏱️</button></div></div>
+      ${fld(t.id,'s','Sounding sebelum (cm)',num,'0.0')}
+      <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${fld(t.id,'ta','Suhu Atas (°C)',num,'°C')}${fld(t.id,'tm','Suhu Tengah (°C)',num,'°C')}${fld(t.id,'tb','Suhu Bawah (°C)',num,'°C')}</div>
+      <div id="hbEval${t.id}" class="hb-eval" style="grid-column:1/-1"></div></div></article>`).join('');
+  }
+  T.forEach(t=>{const d=(h.base||{})['t'+t.id]||{};
+    ['time','s','ta','tm','tb'].forEach(k=>{const e=$(`hb_${k}_${t.id}`);if(e&&document.activeElement!==e)e.value=d[k]||'';});
+    const out=$('hbEval'+t.id),ev=heatEval(t.id);if(!out)return;
+    if(!ev){
+      const c=heatLatest(t.id),rg=LOAD_TEMP[t.product],parts=['<strong>Evaluasi:</strong> Isi <strong>Jam Mulai Heating</strong> agar durasi &amp; laju kenaikan suhu dihitung.'];
+      if(c&&rg){const st=c.temp<rg[0]?'belum tercapai':(c.temp>rg[1]?'terlewati':'tercapai');parts.push(`Suhu terakhir: <strong>${fmt(c.temp,0)}°C</strong> · Rentang muat ${esc(t.product)} ${rg[0]}–${rg[1]}°C: <strong>${st}</strong>.`);if(c.temp>rg[1])parts.push(`<div class="hb-flag">⚠️ Suhu di atas rentang muat ${rg[0]}–${rg[1]}°C</div>`);}
+      out.innerHTML=parts.join('<br>');return;
+    }
+    const x=heatEvalText(ev);out.innerHTML=`<div><strong>Evaluasi:</strong> ${esc(x.l1)}</div><div>${esc(x.l2)}</div>${ev.flags.map(f=>`<div class="hb-flag">⚠️ ${esc(f)}</div>`).join('')}`;});
+}
 function heatStats(id){
-  const r=savedHeating.logs.filter(l=>isf(l.temps&&l.temps['t'+id])).map(l=>({time:l.time,ms:new Date(l.time).getTime(),temp:Number(l.temps['t'+id])})).sort((a,b)=>a.ms-b.ms);
+  const r=savedHeating.logs.filter(l=>isf(l.temps&&l.temps['t'+id])).map(l=>({time:l.time,ms:new Date(l.time).getTime(),temp:bulat(Number(l.temps['t'+id]))})).sort((a,b)=>a.ms-b.ms);
+  const b0=heatBase(id);if(b0&&isf(b0.temp)&&r.length&&b0.ms<r[0].ms)r.unshift({time:b0.time,ms:b0.ms,temp:b0.temp});
   const last=r[r.length-1]||null,prev=r[r.length-2]||null,first=r[0]||null;let rate=NaN,avg=NaN;
   if(last&&prev&&last.ms>prev.ms)rate=(last.temp-prev.temp)/((last.ms-prev.ms)/3600000);
   if(last&&first&&last.ms>first.ms)avg=(last.temp-first.temp)/((last.ms-first.ms)/3600000);
@@ -2569,18 +2780,19 @@ function heatStats(id){
   return{last,rate,tg,eta,reached};
 }
 function heatCalc(id,d){
-  const t=byId[id],vals=['ta','tm','tb'].map(k=>pD(d[k])).filter(isf),avg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:NaN,s=pD(d.s),wb=pK(d.wb),w=(isf(wb)&&wb>0)?wb:NaN;
+  const t=byId[id],vals=['ta','tm','tb'].map(k=>pD(d[k])).filter(isf),avg=vals.length?bulat(vals.reduce((a,b)=>a+b,0)/vals.length):NaN,s=pD(d.s),wb=pK(d.wb),w=(isf(wb)&&wb>0)?wb:NaN;
   const res=(t&&isf(s)&&isf(avg))?calculateTank(t,s,avg):null;
   return{avg,n:vals.length,s,wb:w,res,weight:res?res.weight:NaN,diff:(res&&isf(w))?res.weight-w:NaN,pct:res?Math.min(100,Math.max(0,res.weight/t.maxCapKg*100)):NaN,ta:pD(d.ta),tm:pD(d.tm),tb:pD(d.tb)};
 }
 function heatRows(){
   const prev={};
+  savedHeating.tanks.forEach(id=>{const b=heatBase(id);if(b&&isf(b.temp))prev[id]={temp:b.temp,time:b.time};});
   return savedHeating.logs.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(l=>{
     const cells={};
     savedHeating.tanks.forEach(id=>{
-      const v=l.temps['t'+id];if(!isf(v))return;const dd=l.data&&l.data['t'+id];
+      const v=bulat(l.temps['t'+id]);if(!isf(v))return;const dd=l.data&&l.data['t'+id];
       const c=dd?heatCalc(id,dd):{avg:v,n:1,s:NaN,wb:NaN,res:null,weight:NaN,diff:NaN,pct:NaN,ta:NaN,tm:NaN,tb:NaN};
-      const p=prev[id];let d=NaN,rt=NaN;if(p){d=c.avg-p.temp;const dh=(new Date(l.time)-new Date(p.time))/3600000;if(dh>0)rt=d/dh;}
+      const p=prev[id];let d=NaN,rt=NaN;if(p&&p.time<l.time){d=c.avg-p.temp;const dh=(new Date(l.time)-new Date(p.time))/3600000;if(dh>0)rt=d/dh;}
       cells[id]={...c,temp:c.avg,d,rt};prev[id]={temp:c.avg,time:l.time};
     });
     return{log:l,cells};
@@ -2592,23 +2804,27 @@ function heatReadForm(id){const g=k=>$('ht'+k+id)?.value||'';return{s:g('S'),ta:
 function updateHeatLive(){
   savedHeating.tanks.forEach(id=>{
     const t=byId[id];if(!t)return;const c=heatCalc(id,heatReadForm(id)),set=(k,v,col)=>{const e=$('htO'+k+id);if(e){e.textContent=v;e.style.color=col||'';}};
-    set('avg',isf(c.avg)?`${fmt(c.avg,2)} °C${c.n<3?` (${c.n} titik)`:''}`:'—');set('wt',isf(c.weight)?fmt(c.weight)+' kg':'—');
+    set('avg',isf(c.avg)?`${fmt(c.avg,0)} °C${c.n<3?` (${c.n} titik)`:''}`:'—');set('wt',isf(c.weight)?fmt(c.weight)+' kg':'—');
     set('diff',sg(c.diff)==='—'?'—':sg(c.diff)+' kg',isf(c.diff)?(c.diff>=0?'var(--green)':'var(--red)'):'');set('pct',isf(c.pct)?fmt(c.pct,1)+' %':'—',c.pct>92?'var(--red)':'');
     const w=checkTankAnomaly(t,c.s,c.avg,c.weight),bx=$('htAn'+id);if(bx){bx.style.display=w.length?'block':'none';bx.textContent=w.length?'⚠️ '+w.join(' · '):'';}
   });
 }
 /* Heating → Stok buku dari Sounding Harian, dan tersambung ke Pengapalan */
-function heatBookStock(id){
-  const ds=savedHeating.date,cur=($('dailyDate').value||todayLocal());
+function bookStock(id,ds){
+  const cur=($('dailyDate').value||todayLocal());
   const days=[...new Set([...Object.keys(savedDailyHistory||{}),cur])].filter(d=>d<=ds).sort().reverse();
-  for(const d of days){const r=d===cur?getDailyTankSnapshot(id):savedDailyHistory[d]?.[id];if(r&&pK(r.wb)>0)return{v:pK(r.wb),d};}
+  for(const d of days){const x=d===cur?getDailyTankSnapshot(id):savedDailyHistory[d]?.[id];
+    if(x&&x.wb!==''&&x.wb!==undefined&&x.wb!==null&&isf(pK(x.wb)))return{v:pK(x.wb),d,truck:pK(x.truck)||0,out:pK(x.out)||0};}
   return null;
 }
-const heatAuto={}; /* nilai isian otomatis per tangki, agar isian manual tidak ditimpa */
+const heatManual={}; /* stok buku yang diketik sendiri tidak ditimpa */
 function fillHeatStock(){
-  savedHeating.tanks.forEach(id=>{const e=$('htW'+id);if(!e)return;const b=heatBookStock(id),lab=e.closest('.field')?.querySelector('label');
-    const auto=heatAuto[id];
-    if(!e.value||e.value===auto){e.value=b?fmt(b.v):'';heatAuto[id]=e.value;if(b&&lab)lab.textContent=`Stok Buku (Harian ${fmtD(b.d)})`;}});
+  const ds=String($('htTime').value||'').slice(0,10)||todayLocal();
+  savedHeating.tanks.forEach(id=>{const e=$('htW'+id);if(!e)return;const lab=e.closest('.field')?.querySelector('label');
+    if(heatManual[id]){if(lab)lab.textContent='Stok Buku WB (Kg) · diisi manual';return;}
+    const b=bookStock(id,ds);if(!b)return;
+    e.value=b.v===0?'0':fT(b.v);
+    if(lab)lab.textContent=`Stok Buku (Harian ${fmtD(b.d)}${b.truck>0?` · termasuk truk +${fmt(b.truck)} kg`:''})`;});
   const l=$('htShipList');if(l)l.innerHTML=[...new Set(Object.values(savedShipmentHistory).filter(x=>!x.finished&&x.meta?.ship).map(x=>x.meta.ship))].map(n=>`<option value="${esc(n)}">`).join('');
 }
 function heatShipment(){
@@ -2618,12 +2834,12 @@ function heatShipment(){
   let k=same(savedShipmentHistory[activeShipId])?activeShipId:Object.keys(savedShipmentHistory).find(i=>same(savedShipmentHistory[i]));
   /* catatan milik pelayaran yang sudah selesai tidak disalin ke pelayaran baru */
   const done=Object.entries(savedShipmentHistory).filter(([,x])=>x.finished&&(x.meta?.ship||'').trim().toLowerCase()===name.toLowerCase()),
-    used=new Set(done.flatMap(([,x])=>Object.values(x.heating?.logs||[]).map(l=>l.id))),logs=h.logs.filter(l=>!used.has(l.id));
+    used=new Set(done.flatMap(([,x])=>Object.values(x.heating?.logs||[]).map(l=>l.id))),logs=h.logs.filter(l=>!used.has(l.id)&&(!l.ship||normName(l.ship)===name.toLowerCase()));
   if(!k&&h.logs.length&&!logs.length)return done[done.length-1][0];
   if(!k)k=!$('ship').value.trim()?activeShipId:'ship_'+Date.now();
   const r=savedShipmentHistory[k]||(savedShipmentHistory[k]={shipId:k,hourlyLogs:[],meta:{date:h.date,ship:name,contract:'',shipSounding:'',shipToleranceLimit:SETTINGS.tolDef},activeTanks:h.tanks.length?[...h.tanks]:[1],pumpSpeed:SETTINGS.pumpDef,jetty:{name:JETTY_DEF()}});
   r.meta=r.meta||{};if(!r.meta.ship)r.meta.ship=name;
-  r.heating=JSON.parse(JSON.stringify({date:h.date,target:h.target,tanks:h.tanks,logs}));
+  r.heating=JSON.parse(JSON.stringify({base:h.base,date:h.date,target:h.target,tanks:h.tanks,logs}));
   lsS('bmhb_shipment_history_v1',savedShipmentHistory);if(db)db.ref(`bmhb_data/shipment_history/${k}`).set(r);
   if(k===activeShipId)loadShipmentDataById(k,true);
   renderShipmentHistoryTable();return k;
@@ -2634,10 +2850,10 @@ function heatRemoveFromHistory(id){
   lsS('bmhb_shipment_history_v1',savedShipmentHistory);renderShipmentHistoryTable();
 }
 function heatToShipment(){const k=heatShipment();if(!k)return alert('Isi Nama Kapal di Heating dulu.');loadShipmentFromHistory(k,'sounding');}
-function heatTag(it){
+function heatTag(it,k){
   const g=it.heating,logs=g&&g.logs?Object.values(g.logs):[];if(!logs.length)return'';
   const last=logs[logs.length-1];
-  return `<div style="font-size:11px;font-weight:600;color:var(--muted)">🔥 Heating ${logs.length}× · ${esc(Object.entries(last.temps||{}).map(([t,v])=>'OST '+t.slice(1)+' '+fmt(v,1)+'°C').join(', '))} · ${esc(formatDT(last.time,'short'))}</div>`;
+  return `<div class="heat-tag">🔥 Heating ${logs.length}×<br>${esc(Object.entries(last.temps||{}).map(([t,v])=>'OST '+t.slice(1)+': '+fmt(bulat(v),0)+'°C').join(', '))}<br>${esc(formatDT(last.time,'short'))}<br><button type="button" class="heat-del" onclick="removeShipHeating('${esc(k)}')">Hapus heating</button></div>`;
 }
 function renderHeating(){
   const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean),kept={};
@@ -2656,11 +2872,11 @@ function renderHeating(){
   $('htBody').innerHTML=rows.length?rows.map(r=>{
     const ids=T.filter(t=>r.cells[t.id]).map(t=>t.id);
     return ids.map((id,i)=>{const c=r.cells[id],ok=isf(tg)&&c.temp>=tg;
-      return `<tr>${i===0?`<td rowspan="${ids.length}" style="font-weight:700;">${esc(formatDT(r.log.time,'short'))}</td>`:''}<td><strong>OST ${id}</strong></td><td>${f1(c.s)}</td><td>${f1(c.ta)}</td><td>${f1(c.tm)}</td><td>${f1(c.tb)}</td><td><strong style="color:${ok?'var(--green)':'inherit'}">${fmt(c.temp,1)}</strong>${c.n<3&&c.n>0&&isf(c.ta+c.tm+c.tb)?'':''}</td><td style="color:${isf(c.d)?(c.d>=0?'var(--teal)':'var(--red)'):'inherit'}">${isf(c.d)?`${c.d>=0?'+':''}${fmt(c.d,1)}°${isf(c.rt)?' · '+fmt(c.rt,1)+'°/j':''}`:'—'}</td><td>${isf(c.weight)?fmt(c.weight):'—'}</td><td>${isf(c.wb)?fmt(c.wb):'—'}</td><td style="font-weight:700;color:${isf(c.diff)?(c.diff>=0?'var(--green)':'var(--red)'):'inherit'}">${sg(c.diff)}</td><td style="color:${c.pct>92?'var(--red)':'var(--teal)'};font-weight:700;">${isf(c.pct)?fmt(c.pct,1)+'%':'—'}</td>${i===0?`<td rowspan="${ids.length}" style="text-align:left;">${esc(r.log.note||'—')}</td><td rowspan="${ids.length}"><button class="btn-mini" style="color:var(--red);" onclick="deleteHeatingLog(${r.log.id})">🗑️</button></td>`:''}</tr>`;}).join('');
+      return `<tr>${i===0?`<td rowspan="${ids.length}" style="font-weight:700;">${esc(formatDT(r.log.time,'short'))}</td>`:''}<td><strong>OST ${id}</strong></td><td>${f1(c.s)}</td><td>${f1(c.ta)}</td><td>${f1(c.tm)}</td><td>${f1(c.tb)}</td><td><strong style="color:${ok?'var(--green)':'inherit'}">${fmt(c.temp,0)}</strong>${c.n<3&&c.n>0&&isf(c.ta+c.tm+c.tb)?'':''}</td><td style="color:${isf(c.d)?(c.d>=0?'var(--teal)':'var(--red)'):'inherit'}">${isf(c.d)?`${c.d>=0?'+':''}${fmt(c.d,1)}°${isf(c.rt)?' · '+fmt(c.rt,1)+'°/j':''}`:'—'}</td><td>${isf(c.weight)?fmt(c.weight):'—'}</td><td>${isf(c.wb)?fmt(c.wb):'—'}</td><td style="font-weight:700;color:${isf(c.diff)?(c.diff>=0?'var(--green)':'var(--red)'):'inherit'}">${sg(c.diff)}</td><td style="color:${c.pct>92?'var(--red)':'var(--teal)'};font-weight:700;">${isf(c.pct)?fmt(c.pct,1)+'%':'—'}</td>${i===0?`<td rowspan="${ids.length}" style="text-align:left;">${esc(r.log.note||'—')}</td><td rowspan="${ids.length}"><button class="btn-mini" style="color:var(--red);" onclick="deleteHeatingLog(${r.log.id})">🗑️</button></td>`:''}</tr>`;}).join('');
   }).join(''):`<tr><td colspan="14" style="text-align:center;padding:12px;color:var(--muted)">${T.length?'Belum ada catatan heating.':'Pilih nomor tangki dulu.'}</td></tr>`;
   $('htSummary').innerHTML=T.map(t=>{const st=heatStats(t.id),c=heatLatest(t.id);
-    return `<div class="sched-item"><small>OST ${t.id} · ${c?esc(formatDT(c.time,'short')):'belum ada data'}</small><strong style="color:${st.reached?'var(--green)':'var(--teal-dark)'}">${c?fmt(c.temp,1)+' °C':'—'} <span style="font-size:11px;font-weight:600;color:var(--muted)">rata-rata</span></strong><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.55;">${c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}<br>Sounding ${f1(c.s)} cm · Stok ${isf(c.weight)?fmt(c.weight):'—'} kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'})<br>Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} kg · Selisih ${sg(c.diff)} kg<br>`:''}${isf(st.rate)?'Naik '+fmt(st.rate,1)+' °C/jam':''}${st.reached?' · ✅ target tercapai':(st.eta?' · ETA target '+fmtEst(st.eta):'')}</span></div>`;}).join('');
-  fillHeatStock();updateHeatLive();enhanceInputs();
+    return `<div class="sched-item"><small>OST ${t.id} · ${c?esc(formatDT(c.time,'short')):'belum ada data'}</small><strong style="color:${st.reached?'var(--green)':'var(--teal-dark)'}">${c?fmt(c.temp,0)+' °C':'—'} <span style="font-size:11px;font-weight:600;color:var(--muted)">rata-rata</span></strong><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.55;">${c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}<br>Sounding ${f1(c.s)} cm · Stok ${isf(c.weight)?fmt(c.weight):'—'} kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'})<br>Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} kg · Selisih ${sg(c.diff)} kg<br>`:''}${isf(st.rate)?'Naik '+fmt(st.rate,1)+' °C/jam':''}${st.reached?' · ✅ target tercapai':(st.eta?' · ETA target '+fmtEst(st.eta):'')}</span></div>`;}).join('');
+  renderHeatBase();fillHeatStock();updateHeatLive();enhanceInputs();
 }
 function addHeatingLog(){
   const h=savedHeating;if(!h.tanks.length)return alert('Pilih nomor tangki dulu.');
@@ -2669,25 +2885,25 @@ function addHeatingLog(){
   for(const id of h.tanks){
     const d=heatReadForm(id);if(!['s','ta','tm','tb'].some(k=>d[k]!==''))continue;const c=heatCalc(id,d);
     if(!isf(c.avg))return alert(`OST ${id}: isi minimal satu suhu (Atas / Tengah / Bawah).`);
-    temps['t'+id]=Math.round(c.avg*100)/100;data['t'+id]=d;
+    temps['t'+id]=c.avg;data['t'+id]=d;
     checkTankAnomaly(byId[id],c.s,c.avg,c.weight).forEach(x=>warns.push(`OST ${id}: ${x}`));
     const v=['ta','tm','tb'].map(k=>pD(d[k])).filter(isf);if(v.length>1&&Math.max(...v)-Math.min(...v)>10)warns.push(`OST ${id}: selisih suhu atas–bawah ${fmt(Math.max(...v)-Math.min(...v),1)}°C, cek typo`);
     const st=heatStats(id);if(st.last&&time>st.last.time&&c.avg<st.last.temp-3)warns.push(`OST ${id}: suhu rata-rata TURUN ${fmt(st.last.temp-c.avg,1)}°C dari pengecekan sebelumnya`);
   }
   if(!Object.keys(temps).length)return alert('Isi data minimal satu tangki.');
   if(warns.length&&!confirm('⚠️ Peringatan:\n• '+warns.join('\n• ')+'\n\nTetap simpan?'))return;
-  h.logs.push({id:Date.now(),time,temps,data,note:$('htNote').value.trim()});h.logs.sort((a,b)=>a.time.localeCompare(b.time));
+  h.logs.push({id:Date.now(),ship:h.ship,time,temps,data,note:$('htNote').value.trim()});h.tanks.forEach(id=>delete heatManual[id]);h.logs.sort((a,b)=>a.time.localeCompare(b.time));
   h.tanks.forEach(id=>['S','A','M','B'].forEach(k=>{const e=$('ht'+k+id);if(e)e.value='';}));$('htNote').value='';saveHeating();heatShipment();renderHeating();
 }
 function deleteHeatingLog(id){if(!confirm('Hapus catatan heating ini?'))return;pushUndoSnapshot('Hapus Catatan Heating','heating',savedHeating);savedHeating.logs=savedHeating.logs.filter(l=>l.id!==id);saveHeating();heatRemoveFromHistory(id);renderHeating();}
-function clearHeating(){if(!confirm('Kosongkan semua data heating (kapal, tangki, dan catatan)? Cadangan Restore tetap disimpan.'))return;pushUndoSnapshot('Kosongkan Heating','heating',savedHeating);savedHeating=normHeating({});saveHeating();loadHeatingToForm();}
+function clearHeating(){if(!confirm('Buat Form Baru Heating?\nKapal, tangki, dan catatan di form ini dimulai dari nol. Data lama bisa dikembalikan lewat Restore.'+(savedHeating.logs.length&&!savedHeating.ship?'\n\n⚠️ Nama Kapal belum diisi, catatan ini belum masuk Riwayat Pengapalan.':'')))return;pushUndoSnapshot('Form Baru Heating','heating',savedHeating);$('htBase').innerHTML='';$('htBase').dataset.sig='';savedHeating=normHeating({});Object.keys(heatManual).forEach(k=>delete heatManual[k]);$('htInputs').innerHTML='';$('htTime').value='';$('htNote').value='';saveHeating();loadHeatingToForm();}
 function generateHeatingImage(){
   const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean);
   if(!T.length)return alert('Pilih nomor tangki dulu.');
   const rows=heatRows();if(!rows.length)return alert('Belum ada catatan heating.');
   const all=h.shareMode!=='last',n=T.length,w=1100,cardH=150,rowH=26,tg=pD(h.target);
   const flat=[];rows.forEach(r=>T.forEach(t=>{if(r.cells[t.id])flat.push({r,t,c:r.cells[t.id]});}));const shown=all?flat.slice(-40):[];
-  const lastNote=[...rows].reverse().map(r=>r.log.note).find(Boolean)||'',hh=all?(380+shown.length*rowH+30):(342+(lastNote?40:20));
+  const lastNote=[...rows].reverse().map(r=>r.log.note).find(Boolean)||'',EV=T.map(t=>({t,e:heatEval(t.id)})).filter(x=>x.e),evH=EV.length?22+EV.reduce((a,x)=>a+52+x.e.flags.length*16+8,0):0,hh=(all?(380+shown.length*rowH+30):(342+(lastNote?40:20)))+evH;
   const canvas=$('shareCanvas'),ctx=canvas.getContext('2d',{alpha:false});setHD(canvas,ctx,w,hh);ctx.textAlign='left';
   ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,hh);ctx.fillStyle='#0a2e33';ctx.fillRect(0,0,w,90);
   cTxt(ctx,'LAPORAN HEATING TANGKI',35,40,'#fff','bold 22px');cTxt(ctx,brandName(),35,64,'#aee2d9','bold 12.5px');
@@ -2697,7 +2913,7 @@ function generateHeatingImage(){
   T.forEach((t,i)=>{
     const st=heatStats(t.id),c=heatLatest(t.id),x=35+i*(cw+gap),mw=cw-28;cBox(ctx,x,cy,cw,cardH,10,'#fff');
     cTxt(ctx,`OST ${t.id} · ${t.product}${c?'  ·  '+formatDT(c.time,'short'):''}`,x+14,cy+22,'#085e54','bold 12px','left',mw);
-    cTxt(ctx,c?`${fmt(c.temp,1)} °C`:'—',x+14,cy+56,st.reached?'#16a34a':'#11282c','bold 30px','left',mw);
+    cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',x+14,cy+56,st.reached?'#16a34a':'#11282c','bold 30px','left',mw);
     cTxt(ctx,c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}`:'—',x+14,cy+76,'#577377','bold 11px','left',mw);
     cTxt(ctx,c?`Sounding ${f1(c.s)} cm  ·  Stok ${isf(c.weight)?fmt(c.weight):'—'} Kg`:'—',x+14,cy+95,'#11282c','bold 11.5px','left',mw);
     cTxt(ctx,c?`Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} Kg  ·  Selisih ${sg(c.diff)} Kg`:'—',x+14,cy+113,isf(c&&c.diff)?(c.diff>=0?'#16a34a':'#dc2626'):'#11282c','bold 11.5px','left',mw);
@@ -2705,6 +2921,13 @@ function generateHeatingImage(){
     cTxt(ctx,info||'—',x+14,cy+134,'#086d63','bold 11px','left',mw);
   });
   cy+=cardH+20;
+  if(EV.length){
+    cTxt(ctx,'SEBELUM HEATING & EVALUASI',35,cy,'#11282c','bold 11px');cy+=10;
+    EV.forEach(({t,e})=>{const x=heatEvalText(e),bh=52+e.flags.length*16;cBox(ctx,35,cy,w-70,bh,8,'#fff');
+      cTxt(ctx,`OST ${t.id}`,49,cy+21,'#085e54','bold 12px');cTxt(ctx,x.l1,125,cy+21,'#11282c','bold 11.5px','left',w-180);cTxt(ctx,x.l2,125,cy+40,'#086d63','bold 11.5px','left',w-180);
+      e.flags.forEach((f,i)=>cTxt(ctx,'! '+f,125,cy+57+i*16,'#dc2626','bold 11px','left',w-180));cy+=bh+8;});
+    cy+=12;
+  }
   if(all){
     cTxt(ctx,'RIWAYAT PENGECEKAN',35,cy,'#11282c','bold 11px');cy+=10;
     const cols=[['WAKTU',45,115],['TANGKI',165,55],['SND (cm)',225,55],['ATAS',285,48],['TENGAH',335,55],['BAWAH',393,50],['RATA² °C',448,62],['STOK SND (Kg)',515,100],['STOK BUKU (Kg)',620,100],['SELISIH (Kg)',725,95],['% ISI',825,55],['CATATAN',885,185]];
@@ -2713,7 +2936,7 @@ function generateHeatingImage(){
       const first=k===0||shown[k-1].r!==r;cBox(ctx,35,cy,w-70,rowH,0,k%2?'#f4f9f8':'#fff');
       const tx=(i,v,col,f='11px')=>cTxt(ctx,v,cols[i][1],cy+17,col||'#11282c',f,'left',cols[i][2]);
       tx(0,first?formatDT(r.log.time,'short'):'','#11282c','bold 10.5px');tx(1,`OST ${t.id}`,'#085e54','bold 11px');tx(2,f1(c.s));tx(3,f1(c.ta));tx(4,f1(c.tm));tx(5,f1(c.tb));
-      tx(6,fmt(c.temp,1)+(isf(c.d)?` (${c.d>=0?'+':''}${fmt(c.d,1)})`:''),(isf(tg)&&c.temp>=tg)?'#16a34a':'#11282c','bold 11px');
+      tx(6,fmt(c.temp,0)+(isf(c.d)?` (${c.d>=0?'+':''}${fmt(c.d,1)})`:''),(isf(tg)&&c.temp>=tg)?'#16a34a':'#11282c','bold 11px');
       tx(7,isf(c.weight)?fmt(c.weight):'—');tx(8,isf(c.wb)?fmt(c.wb):'—');tx(9,sg(c.diff),isf(c.diff)?(c.diff>=0?'#16a34a':'#dc2626'):'#11282c','bold 11px');tx(10,isf(c.pct)?fmt(c.pct,1)+'%':'—',c.pct>92?'#dc2626':'#086d63','bold 11px');
       tx(11,first?(r.log.note||''):'','#577377','10.5px');cy+=rowH;
     });
@@ -2722,13 +2945,15 @@ function generateHeatingImage(){
 }
 function shareHeatingWA(){
   const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean);if(!T.length)return alert('Pilih nomor tangki dulu.');
-  const tg=pD(h.target),line=(id,c)=>`OST ${id}: *${fmt(c.temp,1)}°C* (A ${f1(c.ta)}/T ${f1(c.tm)}/B ${f1(c.tb)}) | Snd ${f1(c.s)} cm | Stok ${isf(c.weight)?fmt(c.weight):'—'} Kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'}) | Buku ${isf(c.wb)?fmt(c.wb):'—'} | Selisih ${sg(c.diff)} Kg`;
+  const tg=pD(h.target),line=(id,c)=>`OST ${id}: *${fmt(c.temp,0)}°C* (A ${f1(c.ta)}/T ${f1(c.tm)}/B ${f1(c.tb)}) | Snd ${f1(c.s)} cm | Stok ${isf(c.weight)?fmt(c.weight):'—'} Kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'}) | Buku ${isf(c.wb)?fmt(c.wb):'—'} | Selisih ${sg(c.diff)} Kg`;
   let t=`*LAPORAN HEATING TANGKI*\n${brandName()}\nKapal: *${h.ship||'—'}* (${h.date})\n${isf(tg)?'Target suhu: '+fmt(tg,1)+' °C\n':''}\n`;
+  T.forEach(x=>{const e=heatEval(x.id);if(!e)return;const v=heatEvalText(e);t+=`*OST ${x.id}*\n${v.l1}\n${v.l2}\n${e.flags.map(f=>'⚠️ '+f+'\n').join('')}\n`;});
   if(h.shareMode!=='last')heatRows().slice(-20).forEach(r=>{t+=`*${formatDT(r.log.time,'short')}*${r.log.note?' ('+r.log.note+')':''}\n`;T.forEach(x=>{if(r.cells[x.id])t+=`• ${line(x.id,r.cells[x.id])}\n`;});t+='\n';});
   else T.forEach(x=>{const c=heatLatest(x.id),st=heatStats(x.id);if(c)t+=`• ${line(x.id,c)}\n  ${formatDT(c.time,'short')}${isf(st.rate)?' · naik '+fmt(st.rate,1)+'°C/jam':''}${st.reached?' · ✅ target tercapai':(st.eta?' · ETA target '+fmtEst(st.eta):'')}\n`;});
   window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(t)}`,'_blank');
 }
-$('htShip').setAttribute('list','dlShips');$('htInputs').addEventListener('input',updateHeatLive);
+$('htShip').setAttribute('list','dlShips');$('htInputs').addEventListener('input',e=>{const m=/^htW(\d+)$/.exec(e.target.id);if(m)heatManual[m[1]]=e.target.value!=='';updateHeatLive();});
+$('htTime').addEventListener('change',()=>{fillHeatStock();updateHeatLive();});
 function applyHeatingFromCloud(v){savedHeating=normHeating(v);lsS('bmhb_heating_v1',savedHeating);loadHeatingToForm();}
 function startLateListeners(){
   db.ref('bmhb_data/heating').on('value',snap=>{const v=snap.val();if(!v||heatPending)return;if(q('#heatModeBox input:focus,#heatModeBox select:focus')){heatRetry=v;return;}heatRetry=null;applyHeatingFromCloud(v);});
@@ -2802,10 +3027,10 @@ function dsBarChart(){
 function renderDashboard(){
   const today=todayLocal(),dates=Object.keys(savedDailyHistory||{}).sort().reverse(),last={};
   TANKS_CONFIG.forEach(t=>{for(const dt of dates){const d=savedDailyHistory[dt]&&savedDailyHistory[dt][t.id];if(d&&(d.dry||isf(pD(d.s)))){const r=calcDailyRes(t,d);if(r)last[t.id]={date:dt,w:r.weight,pct:Math.min(100,r.weight/t.maxCapKg*100),temp:pD(d.t)};break;}}});
-  const L=Object.values(last),tot=L.reduce((a,x)=>a+x.w,0)/1000,avgP=L.length?L.reduce((a,x)=>a+x.pct,0)/L.length:NaN,tv=L.map(x=>x.temp).filter(isf),avgT=tv.length?tv.reduce((a,b)=>a+b,0)/tv.length:NaN,nd=L.length?L.map(x=>x.date).sort().pop():'';
+  const L=Object.values(last),tot=L.reduce((a,x)=>a+x.w,0)/1000,avgP=L.length?L.reduce((a,x)=>a+x.pct,0)/L.length:NaN,tv=L.map(x=>x.temp).filter(isf),avgT=tv.length?bulat(tv.reduce((a,b)=>a+b,0)/tv.length):NaN,nd=L.length?L.map(x=>x.date).sort().pop():'';
   const sub=nd?`Data per ${nd.slice(8)}/${nd.slice(5,7)} · ${L.length}/${TANKS_CONFIG.length} tangki`:'Belum ada data sounding';
   const set=(id,v)=>{const e=$(id);if(e)e.textContent=v;};
-  set('dsStok',L.length?fmt(tot,2):'—');set('dsStokSub',sub);set('dsPct',isf(avgP)?fmt(avgP,2):'—');set('dsPctSub',sub);set('dsTemp',isf(avgT)?fmt(avgT,1):'—');set('dsTempSub',tv.length?`${tv.length} tangki bersuhu`:'');
+  set('dsStok',L.length?fmt(tot,2):'—');set('dsStokSub',sub);set('dsPct',isf(avgP)?fmt(avgP,2):'—');set('dsPctSub',sub);set('dsTemp',isf(avgT)?fmt(avgT,0):'—');set('dsTempSub',tv.length?`${tv.length} tangki bersuhu`:'');
   const hist=Object.values(savedShipmentHistory||{}),ym=today.slice(0,7),MN=['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],td=hist.filter(it=>(it.meta?.date||'').startsWith(ym));set('dsShip',fmt(td.reduce((a,it)=>a+shipKg(it),0)/1000,2));set('dsShipSub',td.length?`${td.length} pengapalan · ${MN[parseInt(ym.slice(5),10)-1]} ${ym.slice(0,4)}`:`Belum ada pengapalan ${MN[parseInt(ym.slice(5),10)-1]} ${ym.slice(0,4)}`);
   $('dsTanks').innerHTML=TANKS_CONFIG.map(t=>{const x=last[t.id];return `<tr><td><strong>OST ${t.id}</strong></td><td>${esc(t.product)}</td><td>${x?fmt(x.w/1000,2):'—'}</td><td>${x?`<span class="ds-bar"><i class="${t.product==='PKO'?'pko':(x.pct>92?'hi':'')}" style="width:${x.pct.toFixed(0)}%"></i></span><b style="font-size:11.5px;">${fmt(x.pct,1)}%</b>`:'—'}</td></tr>`;}).join('');
   $('dsLine').innerHTML=dsLineChart();$('dsBar').innerHTML=dsBarChart();
@@ -2925,7 +3150,7 @@ function pullDailyForTank(id){
   if(changes.length){const need=stageOk(3),why=need?askReason(`OST ${id} · tarik Sounding Harian ${r.date} (menimpa: ${changes.map(c=>LOGKEYS[c[0]]||c[0]).join(', ')})`,'data saat ini','data harian'):'-';if(why){changes.forEach(([k,e,o,n])=>{if(need)logChangeRaw(`OST ${id} · ${LOGKEYS[k]||k}`,o,n,why);e.value=n;e.dataset.prev=n;});renderChangeLog();}}
   saveMeta();updateTimesAndRecalc();const n=q(`[data-stank="${id}"] [data-out="s0Need"]`);if(n){n.textContent=`✔ Data Sounding Harian ${fmtD(r.date)} ditarik`;n.style.color='var(--green)';setTimeout(()=>{n.style.color='';updateTimesAndRecalc();},3500);}
 }
-function heatLastTemp(id){const L=(savedHeating.logs||[]).filter(l=>isf(l.temps&&l.temps['t'+id])).sort((a,b)=>a.time.localeCompare(b.time));const l=L[L.length-1];return l?{avg:Number(l.temps['t'+id]),time:l.time}:null;}
+function heatLastTemp(id){const L=(savedHeating.logs||[]).filter(l=>isf(l.temps&&l.temps['t'+id])).sort((a,b)=>a.time.localeCompare(b.time));const l=L[L.length-1];return l?{avg:bulat(Number(l.temps['t'+id])),time:l.time}:null;}
 function gotoHeatingFor(id){
   if(!savedHeating.tanks.includes(id)){if(savedHeating.tanks.length>=4)return alert('Heating sudah berisi 4 tangki. Hapus salah satu dulu.');savedHeating.tanks.push(id);savedHeating.tanks.sort((a,b)=>a-b);}
   if(!savedHeating.ship&&$('ship').value.trim())savedHeating.ship=$('ship').value.trim();
@@ -2933,7 +3158,7 @@ function gotoHeatingFor(id){
 }
 function pullHeatingTemp(id){
   if(saved.locked)return;const c=heatLastTemp(id);if(!c)return alert(`Belum ada catatan suhu Heating untuk OST ${id}. Catat dulu lewat tombol "Cek Suhu (Heating)".`);
-  const e=sFld(id,'t0');if(!e)return;const nv=String(Math.round(c.avg*10)/10),old=e.value;if(old===nv)return;
+  const e=sFld(id,'t0');if(!e)return;const nv=String(bulat(c.avg)),old=e.value;if(old===nv)return;
   if(old&&stageOk(3)){const why=askReason(`OST ${id} · Suhu Awal (tarik dari Heating ${formatDT(c.time,'short')})`,old,nv);if(!why)return;logChangeRaw(`OST ${id} · Suhu Awal`,old,nv,why);renderChangeLog();}
   e.value=nv;e.dataset.prev=nv;saveMeta();updateTimesAndRecalc();
 }
@@ -2944,19 +3169,60 @@ const normName=n=>String(n||'').replace(/\s+/g,' ').trim().toLowerCase();
 function autoFillShip(){
   if(saved.locked||saved.finished||$('jtyDisconnect').value)return;
   const sh=$('ship'),H=savedHeating,auto=saved.autoJam||(saved.autoJam={});let changed=false;
-  if(!sh.value&&!('ship' in auto)&&H.ship&&H.logs.length&&!Object.values(savedShipmentHistory).some(x=>x.finished&&normName(x.meta?.ship)===normName(H.ship))){sh.value=auto.ship=H.ship;changed=true;}
-  if(!sh.value.trim())return;
+  if(!sh.value&&!('ship' in auto)&&H.ship&&(H.logs.length||H.tanks.length)&&!Object.values(savedShipmentHistory).some(x=>x.finished&&normName(x.meta?.ship)===normName(H.ship))){sh.value=auto.ship=H.ship;changed=true;}
+  if(applyHeatTanks())changed=true;
+  if(!sh.value.trim()){if(changed){saveMeta();updateTimesAndRecalc();}return;}
   const date=$('date').value||todayLocal(),same=normName(H.ship)===normName(sh.value),src=same?H:(saved.heating||{});
   const logs=Object.values(src.logs||[]).filter(l=>String(l.time).slice(0,10)<=date).sort((a,b)=>a.time.localeCompare(b.time));
   activeShipTanks.forEach(id=>{
-    const r=dailyRef(id),d=r?r.d:{},today=r&&r.date===date,ht=logs.filter(l=>l.data&&l.data['t'+id]),hl=ht[ht.length-1];
-    const hwb=hl&&pK(hl.data['t'+id].wb),temp=hl&&hl.time.slice(0,10)===date?String(Math.round(hl.temps['t'+id]*10)/10):(today?d.t:'');
-    Object.entries({s0:today?d.s:'',t0:temp,wb:hwb>0?fT(hwb):(pK(d.wb)>0?fT(pK(d.wb)):''),ffa:d.ffa,moist:d.moist,dirt:d.dirt}).forEach(([k,v])=>{
+    const r=dailyRef(id),d=r?r.d:{},today=r&&r.date===date,bk=bookStock(id,date),started=!!tkVal(id,'startP'),ht=logs.filter(l=>l.data&&l.data['t'+id]),hl=ht[ht.length-1];
+    const hwb=hl&&pK(hl.data['t'+id].wb),hs=hl&&hl.time.slice(0,10)===date?pD(hl.data['t'+id].s):NaN;
+    /* kalau Keluar Kapal tanggal muat sudah ditarik, stok awal = sebelum dikurangi kapal */
+    const wbNow=bk?bk.v+(bk.d===date?bk.out:0):NaN,hTag=hl?`Heating ${formatDT(hl.time,'short')}`:'';
+    const src={s0:isf(hs)?hTag:(today?`Harian ${fmtD(r.date)}`:''),t0:hl&&hl.time.slice(0,10)===date?hTag:(today?`Harian ${fmtD(r.date)}`:''),wb:wbNow>0?`Harian ${fmtD(bk.d)}${bk.truck>0?' (+truk)':''}`:(hwb>0?hTag:'')};
+    const temp=hl&&hl.time.slice(0,10)===date?String(bulat(hl.temps['t'+id])):(today?d.t:'');
+    Object.entries({s0:isf(hs)?String(hs):(today?d.s:''),t0:temp?bulatTxt(temp):temp,wb:wbNow>0?fT(wbNow):(hwb>0?fT(hwb):''),ffa:d.ffa,moist:d.moist,dirt:d.dirt}).forEach(([k,v])=>{
       const e=sFld(id,k),key=`${id}_${k}`;if(!e||v===undefined||v===null||v==='')return;const nv=String(v);
+      if(started&&e.value)return; /* pompa jalan: angka awal dikunci */
+      if(src[k]&&(e.value===nv||!e.value))auto[key+'_src']=src[k];
       if(e.value===nv||!((!e.value&&!(key in auto))||(e.value&&e.value===auto[key])))return;
-      e.value=e.dataset.prev=auto[key]=nv;(saved[id]=saved[id]||{})[k]=nv;changed=true;});
+      e.value=e.dataset.prev=auto[key]=nv;if(src[k])auto[key+'_src']=src[k];(saved[id]=saved[id]||{})[k]=nv;changed=true;});
   });
   if(changed){saveMeta();updateTimesAndRecalc();}
+  showSources();
+}
+function showSources(){
+  const auto=saved.autoJam||{},date=$('date').value||todayLocal();
+  const H=savedHeating,sh=$('ship').value,same=!sh.trim()||!H.ship||normName(sh)===normName(H.ship);
+  activeShipTanks.forEach(id=>{
+    ['s0','t0','wb'].forEach(k=>{const e=sFld(id,k),f=e&&e.closest('.field');if(!f)return;
+      let n=f.querySelector('.src-note');if(!n){n=document.createElement('small');n.className='src-note';f.appendChild(n);}
+      const key=`${id}_${k}`;n.textContent=e.value&&e.value===auto[key]&&auto[key+'_src']?'↳ dari '+auto[key+'_src']:'';});
+    /* suhu Heating hari sebelumnya: ditawarkan, tidak diisi diam-diam */
+    const e=sFld(id,'t0'),f=e&&e.closest('.field');if(!f)return;let b=f.querySelector('.old-temp');
+    const c=same?heatLastTemp(id):null,age=c?(new Date(date)-new Date(c.time.slice(0,10)))/864e5:NaN;
+    if(!e.value&&!saved.locked&&age>0&&age<=2){
+      if(!b){b=document.createElement('button');b.type='button';b.className='btn-mini old-temp';b.onclick=()=>pullHeatingTemp(id);f.appendChild(b);}
+      b.textContent=`Pakai ${fmt(c.avg,0)}°C (Heating ${formatDT(c.time,'short')})`;
+    }else if(b)b.remove();
+  });
+}
+/* Tangki yang dipilih di Heating otomatis terpilih di Sounding Pengapalan.
+   Hanya diterapkan saat pilihan Heating berubah, sehingga pilihan manual tidak ditimpa. */
+function applyHeatTanks(){
+  const H=savedHeating,sh=$('ship').value,auto=saved.autoJam||(saved.autoJam={});
+  if(saved.locked||saved.finished||$('jtyDisconnect').value)return false;
+  const heat=H.tanks.filter(id=>byId[id]),sig=heat.join();
+  if(!heat.length||auto.heatTanks===sig)return false;
+  if(sh.trim()&&H.ship&&normName(sh)!==normName(H.ship))return false;
+  if(H.ship&&Object.values(savedShipmentHistory).some(x=>x.finished&&normName(x.meta?.ship)===normName(H.ship)))return false;
+  captureTankInputs();
+  if(activeShipTanks.some(id=>tkVal(id,'startP')))return false; /* pompa sudah jalan */
+  const manual=id=>['tS0','s0','s1','targetKg','stopP'].some(k=>{const v=tkVal(id,k);return v&&v!==auto[`${id}_${k}`];});
+  const keep=activeShipTanks.filter(id=>heat.includes(id)||manual(id)),nw=[...keep,...heat.filter(id=>!keep.includes(id))];
+  auto.heatTanks=sig;
+  if(nw.join()!==activeShipTanks.join()){activeShipTanks=nw;saved.activeTanks=[...nw];renderTankChips();renderShipmentTanks();}
+  return true;
 }
 /* Nama kapal disamakan antara Heating dan Pengapalan */
 function syncShipNames(){
@@ -2972,7 +3238,7 @@ document.addEventListener('change',e=>{
     const hit=Object.values(savedShipmentHistory).map(x=>x.meta?.ship).find(n=>n&&normName(n)===normName(t.value));
     const old=t.id==='ship'?t.dataset.old:'';
     if(hit&&hit!==t.value&&t.id==='htShip'){t.value=hit;heatMeta();}
-    if(old&&normName(savedHeating.ship)===normName(old)){savedHeating.ship=t.value.trim();saveHeating();$('htShip').value=savedHeating.ship;}
+    if(old&&normName(savedHeating.ship)===normName(old)){savedHeating.ship=t.value.trim();savedHeating.logs.forEach(l=>{if(l.ship)l.ship=savedHeating.ship;});saveHeating();$('htShip').value=savedHeating.ship;}
   }
   if(t.closest&&t.closest('#tab-sounding'))setTimeout(autoFillShip,0);
 });
@@ -3055,9 +3321,43 @@ function renderSettings(){
     <div class="field col-full"><label>Subjudul header</label><input data-lbl="sub" value="${esc(L.sub||'')}" placeholder="CPO & PKO"></div>${tabInputs}</div>
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
   <div class="panel-card"><h3 class="set-h">🔐 Keamanan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button></div>
-  <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML()">⬇️ Download HTML (Komputer)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.1</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>  <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
+  <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML()">⬇️ Download HTML (Komputer)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
+  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.2</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
+  <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
 }
-async function downloadDesktopHTML(){  const fn=`Sounding_BMHB_Komputer_${todayLocal()}.html`;  let content='';  try{    if(location.protocol==='http:'||location.protocol==='https:'){      const r=await fetch(location.href,{cache:'no-store'});      if(r.ok)content=await r.text();    }  }catch(e){}  if(!content||content.indexOf('<html')<0){    content='<!doctype html>\n'+document.documentElement.outerHTML;  }  const blob=new Blob([content],{type:'text/html;charset=utf-8'});  const url=URL.createObjectURL(blob);  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);  setTimeout(()=>URL.revokeObjectURL(url),1500);  toast('✔ File HTML komputer berhasil diunduh: '+fn,5000);}async function checkAppUpdate(){  const el=$('updateStatusTxt');if(el)el.textContent='Memeriksa...';  if(!navigator.onLine){if(el)el.textContent='Sedang offline — hubungkan internet untuk cek update.';return;}  try{    const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});    if(!r.ok)throw new Error('HTTP '+r.status);    const v=await r.json();    const txt='Terbaru: '+(v.appVersion||v.version||'—')+' (build '+(v.versionCode||'—')+', '+(v.updatedAt||'—')+')';    if(el)el.textContent='✔ '+txt;    toast('✔ '+txt,5000);  }catch(e){    if(el)el.textContent='Tidak dapat memeriksa (buka lewat web/APK online atau cek GitHub Releases).';  }}function saveFactors(){const e=parseFloat($('setExp').value),s=parseFloat($('setSlope').value);if(!(e>0&&e<0.001)||!(s>=0&&s<0.01))return toast('⚠ Nilai tidak wajar (koef 0–0.001, slope 0–0.01)');
+async function downloadDesktopHTML(){
+  const fn=`Sounding_BMHB_Komputer_${todayLocal()}.html`;
+  let content='';
+  try{
+    if(location.protocol==='http:'||location.protocol==='https:'){
+      const r=await fetch(location.href,{cache:'no-store'});
+      if(r.ok)content=await r.text();
+    }
+  }catch(e){}
+  if(!content||content.indexOf('<html')<0){
+    content='<!doctype html>\n'+document.documentElement.outerHTML;
+  }
+  const blob=new Blob([content],{type:'text/html;charset=utf-8'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
+  toast('✔ File HTML komputer berhasil diunduh: '+fn,5000);
+}
+async function checkAppUpdate(){
+  const el=$('updateStatusTxt');if(el)el.textContent='Memeriksa...';
+  if(!navigator.onLine){if(el)el.textContent='Sedang offline — hubungkan internet untuk cek update.';return;}
+  try{
+    const r=await fetch('/version.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const v=await r.json();
+    const txt='Terbaru: '+(v.appVersion||v.version||'—')+' (build '+(v.versionCode||'—')+', '+(v.updatedAt||'—')+')';
+    if(el)el.textContent='✔ '+txt;
+    toast('✔ '+txt,5000);
+  }catch(e){
+    if(el)el.textContent='Tidak dapat memeriksa (buka lewat web/APK online atau cek GitHub Releases).';
+  }
+}
+function saveFactors(){const e=parseFloat($('setExp').value),s=parseFloat($('setSlope').value);if(!(e>0&&e<0.001)||!(s>=0&&s<0.01))return toast('⚠ Nilai tidak wajar (koef 0–0.001, slope 0–0.01)');
   SETTINGS.expCoef=e;SETTINGS.densSlope=s;qa('[data-tmin]').forEach(i=>{SETTINGS.tmin[i.dataset.tmin]=parseFloat(i.value);});qa('[data-tmax]').forEach(i=>{SETTINGS.tmax[i.dataset.tmax]=parseFloat(i.value);});
   for(const p in SETTINGS.tmin)if(!(SETTINGS.tmin[p]<SETTINGS.tmax[p]))return toast('⚠ Suhu min harus < maks ('+p+')');saveSettings();}
 function resetFactors(){SETTINGS.expCoef=SET_DEF.expCoef;SETTINGS.densSlope=SET_DEF.densSlope;SETTINGS.tmin={...SET_DEF.tmin};SETTINGS.tmax={...SET_DEF.tmax};saveSettings();renderSettings();}
@@ -3087,14 +3387,14 @@ function toggleMoreSheet(){const s=$('moreSheet');s.classList.toggle('open');}
   qa('.tab-content').forEach(c=>c.setAttribute('role','tabpanel'));
   nt.addEventListener('keydown',e=>{const bs=qa('.tab-btn',nt),i=bs.indexOf(document.activeElement);if(i<0)return;let n=-1;if(e.key==='ArrowRight')n=(i+1)%bs.length;if(e.key==='ArrowLeft')n=(i-1+bs.length)%bs.length;if(e.key==='Home')n=0;if(e.key==='End')n=bs.length-1;if(n>=0){e.preventDefault();bs[n].focus();bs[n].click();}});
   const m=$('imgModal');if(m){m.setAttribute('role','dialog');m.setAttribute('aria-modal','true');m.setAttribute('aria-labelledby','modalTitle');}
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMoreSheet();if(m&&m.classList.contains('show')&&window.closeImageModal)closeImageModal();}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeMoreSheet();closePassModal();if(m&&m.classList.contains('show')&&window.closeImageModal)closeImageModal();}});
   qa('button:not([aria-label])').forEach(b=>{if(!b.textContent.trim()&&b.title)b.setAttribute('aria-label',b.title);});
   const main=[['dashboard','🏠'],['sounding','🛢️'],['daily','📏'],['stock','📊']];
   const more=['ship-palka','stoper','history','editor','settings'];
   const nav=document.createElement('nav');nav.id='bottomNav';nav.setAttribute('aria-label','Navigasi bawah');
   nav.innerHTML=main.map(([k,i])=>`<button type="button" data-tab="${k}" onclick="setTab('${k}')"><b aria-hidden="true">${i}</b><span class="lb">${TAB_DEF[k]}</span></button>`).join('')+`<button type="button" id="moreBtn" onclick="toggleMoreSheet()" aria-haspopup="true"><b aria-hidden="true">⋯</b><span>Lainnya</span></button>`;
   document.body.appendChild(nav);
-  const sh=document.createElement('div');sh.id='moreSheet';sh.innerHTML=more.map(k=>`<button type="button" data-tab="${k}" onclick="setTab('${k}')"><span class="lb">${TAB_DEF[k]}</span></button>`).join('');document.body.appendChild(sh);
+  const sh=document.createElement('div');sh.id='moreSheet';sh.innerHTML=`<button type="button" onclick="setTab('daily');setSndMode('heat');closeMoreSheet()"><span class="lb">🔥 Heating Tangki</span></button>`+more.map(k=>`<button type="button" data-tab="${k}" onclick="setTab('${k}')"><span class="lb">${TAB_DEF[k]}</span></button>`).join('');document.body.appendChild(sh);
   applyLabels();syncNavA11y('dashboard');
 })();
 

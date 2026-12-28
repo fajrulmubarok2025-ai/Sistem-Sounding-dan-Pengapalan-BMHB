@@ -5,7 +5,7 @@
 
 import {OfflineIndicator} from './components/OfflineIndicator';
 
-const BMHB_APP_URL = '/assets/aistudio/Sounding_BMHB_e077fab1.html';
+const BMHB_APP_URL = '/assets/aistudio/Sounding_BMHB_e073ee6a.html?v=25.3';
 
 export default function App() {
   return (
@@ -17,7 +17,7 @@ export default function App() {
         src={BMHB_APP_URL}
         title="Sistem Sounding & Stoper Tangki - Bumiharjo Bulking Station"
         className="w-full h-full border-0 block bg-[#eef4f3]"
-        allow="clipboard-write; clipboard-read"
+        allow="clipboard-write; clipboard-read; autoplay"
       />
     </div>
   );
