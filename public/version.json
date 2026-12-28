@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v26.1",
+  "appVersion": "v26.2",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v26.1: perbaiki bug data ganda Riwayat Pengapalan (autoFillShip, saveMeta, reset, heatShipment, sinkron Cloud), tambah tombol Gabungkan & Rapikan Duplikat otomatis, dan ubah tabel Riwayat menjadi kartu rapi di layar HP."
+  "notes": "Update v26.2: seragamkan laporan gambar Sounding Kapal & Palka (1100px), grafik tren suhu di Laporan Heating, kartu Ringkasan Eksekutif Pimpinan, filter status/dermaga/bulan + CSV di Riwayat, modal alasan koreksi dalam aplikasi (tanpa prompt), dan pengingat Backup JSON 7 hari."
 }
