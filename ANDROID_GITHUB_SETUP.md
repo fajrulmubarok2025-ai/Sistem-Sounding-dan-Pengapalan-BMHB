@@ -28,8 +28,13 @@ Lalu buka repository GitHub Anda → **Settings → Secrets and variables → Ac
 ## 3. Install & Update di HP Android
 1. Push perubahan ke branch `main` di GitHub (otomatis menjalankan workflow **Build & Release Android APK**).
 2. Buka menu **Releases** di halaman `github.com` repository Anda.
-3. Unduh **`Sounding-BMHB.apk`** lalu tap untuk install.
-4. Untuk versi berikutnya: cukup unduh **`Sounding-BMHB.apk`** terbaru dan langsung tap install — **tidak perlu uninstall aplikasi lama**.
+3. Pastikan tertulis:
+   - **`Signing: Release (Keystore Tetap — Bisa Update Tanpa Uninstall)`**
+   - **`Cert SHA-256:`** nilainya selalu sama di setiap rilis baru.
+4. **Penting (sekali saja):** Jika APK yang sekarang terpasang di HP sebelumnya adalah versi **Debug** (sebelum 4 secret diset), **Backup Full JSON** dulu → uninstall aplikasi lama **1× terakhir** → install APK **Release** baru.
+5. Mulai rilis berikutnya: cukup unduh **`Sounding-BMHB.apk`** terbaru dan langsung tap install — **tidak perlu uninstall lagi**.
+
+> Jika saat build tertulis `DEBUG SEMENTARA`, berarti 4 secret di GitHub belum terbaca/belum diset (nama secret harus persis huruf besar semua). Jika hanya sebagian secret yang diisi, workflow akan sengaja berhenti agar Anda tahu secret mana yang kurang.
 
 ## 4. Buka di Komputer (File HTML Mandiri)
 1. Buka aplikasi → tab **⚙️ Pengaturan** (masukkan password).

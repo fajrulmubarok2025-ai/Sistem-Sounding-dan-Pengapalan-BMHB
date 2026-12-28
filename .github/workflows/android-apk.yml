@@ -409,21 +409,76 @@ jobs:
           PY
 
       - name: Set Android versionCode, versionName & release signing
+        id: sign
         env:
           VERSION_CODE: ${{ steps.ver.outputs.code }}
           VERSION_NAME: ${{ steps.ver.outputs.name }}
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
+          SET_COUNT=0
+          MISSING=""
+          if [ -n "$KEYSTORE_B64" ]; then SET_COUNT=$((SET_COUNT + 1)); else MISSING="$MISSING ANDROID_KEYSTORE_BASE64"; fi
+          if [ -n "$KEYSTORE_PASS" ]; then SET_COUNT=$((SET_COUNT + 1)); else MISSING="$MISSING ANDROID_KEYSTORE_PASSWORD"; fi
+          if [ -n "$KEY_ALIAS" ]; then SET_COUNT=$((SET_COUNT + 1)); else MISSING="$MISSING ANDROID_KEY_ALIAS"; fi
+          if [ -n "$KEY_PASS" ]; then SET_COUNT=$((SET_COUNT + 1)); else MISSING="$MISSING ANDROID_KEY_PASSWORD"; fi
+
+          if [ "$SET_COUNT" -gt 0 ] && [ "$SET_COUNT" -lt 4 ]; then
+            echo "::error::GitHub Secrets signing belum lengkap! Masih kosong:${MISSING}. Lengkapi semua agar APK tidak jatuh ke mode Debug acak."
+            exit 1
+          fi
+
+          if [ "$SET_COUNT" -eq 4 ]; then
+            printf '%s' "$KEYSTORE_B64" \
+              | sed '/^-----BEGIN/d; /^-----END/d' \
+              | tr -d '\r\n\t "' \
+              | base64 -d > android/app/bmhb-release.jks
+
+            if [ ! -s android/app/bmhb-release.jks ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 tidak valid atau kosong setelah decode. Pastikan hasil Base64 berasal dari file bmhb-release.jks."
+              exit 1
+            fi
+
+            if ! keytool -list -keystore android/app/bmhb-release.jks -storepass "$KEYSTORE_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+              echo "::error::Validasi keystore gagal! Cek ulang ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, dan ANDROID_KEY_ALIAS."
+              exit 1
+            fi
+
+            export SIGNED_MODE=true
+            echo "signed=true" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "signing_label=Release (Keystore Tetap — Bisa Update Tanpa Uninstall)" >> "$GITHUB_ENV"
+          else
+            export SIGNED_MODE=false
+            echo "signed=false" >> "$GITHUB_ENV"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "signing_label=DEBUG SEMENTARA (Kunci Acak — WAJIB Uninstall untuk Update)" >> "$GITHUB_ENV"
+            echo "::warning::Keempat GitHub Secrets keystore belum diisi (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). APK dibuat mode Debug dengan tanda tangan acak sehingga setiap update akan GAGAL dan wajib uninstall dulu."
+          fi
+
           node <<'EOF'
           const fs = require('fs');
           const gradlePath = 'android/app/build.gradle';
           let g = fs.readFileSync(gradlePath, 'utf8');
-          g = g.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.VERSION_CODE);
-          g = g.replace(/versionName\s+"[^"]+"/, 'versionName "' + process.env.VERSION_NAME + '"');
-          if (process.env.KEYSTORE_B64) {
+
+          const nextCode = process.env.VERSION_CODE;
+          const nextName = process.env.VERSION_NAME;
+          const isSigned = process.env.SIGNED_MODE === 'true';
+          if (!/versionCode\s+\d+/.test(g) || !/versionName\s+"[^"]+"/.test(g)) {
+            console.error('::error::Tidak menemukan versionCode/versionName di android/app/build.gradle');
+            process.exit(1);
+          }
+          g = g.replace(/versionCode\s+\d+/, 'versionCode ' + nextCode);
+          g = g.replace(/versionName\s+"[^"]+"/, 'versionName "' + nextName + '"');
+
+          if (!g.includes('id.bmhb.sounding')) {
+            console.error('::error::applicationId di android/app/build.gradle bukan id.bmhb.sounding');
+            process.exit(1);
+          }
+
+          if (isSigned) {
             const signingBlock = [
               '    signingConfigs {',
               '        release {',
@@ -434,33 +489,31 @@ jobs:
               '        }',
               '    }',
             ].join('\n');
-            if (!g.includes('signingConfigs {')) {
+            if (!/signingConfigs\s*\{/.test(g)) {
               g = g.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
             }
-            g = g.replace(/buildTypes\s*\{\s*release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
+            if (!/signingConfig\s+signingConfigs\.release/.test(g)) {
+              if (!/buildTypes\s*\{\s*release\s*\{/.test(g)) {
+                console.error('::error::Blok buildTypes.release tidak ditemukan di android/app/build.gradle');
+                process.exit(1);
+              }
+              g = g.replace(
+                /buildTypes\s*\{\s*release\s*\{/,
+                'buildTypes {\n        release {\n            signingConfig signingConfigs.release'
+              );
+            }
           }
+
           fs.writeFileSync(gradlePath, g);
+          console.log('Updated build.gradle -> versionCode=' + nextCode + ', versionName=' + nextName + ', signed=' + isSigned);
           EOF
-          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
-            printf '%s' "$KEYSTORE_B64" | tr -d '\r\n\t ' | base64 -d > android/app/bmhb-release.jks
-            if [ ! -s android/app/bmhb-release.jks ]; then
-              echo "::error::ANDROID_KEYSTORE_BASE64 tidak valid atau kosong setelah decode."
-              exit 1
-            fi
-            echo "signed=true" >> "$GITHUB_ENV"
-            echo "signing_label=Release (Keystore Tetap — Bisa Update Tanpa Uninstall)" >> "$GITHUB_ENV"
-          else
-            echo "signed=false" >> "$GITHUB_ENV"
-            echo "signing_label=Debug Sementara (Harus Set 4 GitHub Secrets agar Bisa Update Tanpa Uninstall)" >> "$GITHUB_ENV"
-            echo "::warning::Keystore belum lengkap di GitHub Secrets (ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD). APK dibuat mode debug dengan tanda tangan acak sehingga update berikutnya wajib uninstall dulu."
-          fi
 
       - name: Build Android APK
         working-directory: android
         env:
           KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD || secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           if [ "$signed" = "true" ]; then
@@ -470,6 +523,46 @@ jobs:
             ./gradlew assembleDebug --no-daemon
             cp app/build/outputs/apk/debug/app-debug.apk ../Sounding-BMHB.apk
           fi
+
+      - name: Verify APK signature & write summary
+        id: verify
+        run: |
+          CERT_SHA256="Tidak terbaca"
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=""
+          if [ -n "$SDK_DIR" ] && [ -d "$SDK_DIR/build-tools" ]; then
+            APKSIGNER="$(find "$SDK_DIR/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -n "$APKSIGNER" ]; then
+            if "$APKSIGNER" verify --print-certs Sounding-BMHB.apk > /tmp/apk_cert.txt 2>&1; then
+              CERT_SHA256="$(grep -i 'SHA-256 digest:' /tmp/apk_cert.txt | head -n 1 | awk '{print $NF}')"
+            else
+              cat /tmp/apk_cert.txt
+              echo "::error::Verifikasi tanda tangan APK gagal!"
+              exit 1
+            fi
+          fi
+          if [ "$CERT_SHA256" = "Tidak terbaca" ] || [ -z "$CERT_SHA256" ]; then
+            FALLBACK="$(keytool -printcert -jarfile Sounding-BMHB.apk 2>/dev/null | grep -i 'SHA256:' | head -n 1 | sed 's/.*SHA256:[[:space:]]*//' || true)"
+            if [ -n "$FALLBACK" ]; then CERT_SHA256="$FALLBACK"; fi
+          fi
+          echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_ENV"
+          echo "cert_sha256=${CERT_SHA256}" >> "$GITHUB_OUTPUT"
+
+          {
+            echo "## Build APK Sounding BMHB v${{ steps.ver.outputs.name }}"
+            echo "- **applicationId:** \`id.bmhb.sounding\`"
+            echo "- **versionCode:** \`${{ steps.ver.outputs.code }}\`"
+            echo "- **Signing:** ${{ env.signing_label }}"
+            echo "- **Cert SHA-256:** \`${CERT_SHA256}\`"
+            if [ "$signed" = "true" ]; then
+              echo ""
+              echo "> Jika APK lama di HP masih versi **Debug** (atau memiliki SHA-256 berbeda), uninstall **1× terakhir saja** (Backup JSON dulu!). Setelah versi Release ini terpasang, semua update berikutnya bisa menimpa langsung tanpa uninstall."
+            else
+              echo ""
+              echo "> **PERHATIAN:** APK ini masih **Debug sementara** karena 4 GitHub Secrets keystore belum diisi. Update berikutnya pasti ditolak Android dan harus uninstall dulu sampai 4 secret diset."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -487,5 +580,7 @@ jobs:
             - **applicationId:** `id.bmhb.sounding`
             - **versionCode:** `${{ steps.ver.outputs.code }}`
             - **Signing:** `${{ env.signing_label }}`
-            - **Update tanpa uninstall:** Pasang APK terbaru langsung menimpa versi lama (hanya berhasil jika 4 secret keystore tetap sudah diset di GitHub Secrets).
+            - **Cert SHA-256:** `${{ env.cert_sha256 }}`
+            - **Catatan Update:** Dua APK hanya bisa saling menimpa tanpa uninstall jika **`Cert SHA-256` keduanya sama persis** dan **`versionCode` lebih tinggi**.
+              - Jika pindah dari APK Debug lama → APK Release baru (4 secret baru dipasang), lakukan **uninstall 1× terakhir** (lakukan Backup JSON dulu). Setelah itu semua update berikutnya langsung menimpa tanpa uninstall.
           files: Sounding-BMHB.apk

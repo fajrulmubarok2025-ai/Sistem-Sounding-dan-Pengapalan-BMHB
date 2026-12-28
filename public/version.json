@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v26.2",
+  "appVersion": "v26.3",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v26.2: seragamkan laporan gambar Sounding Kapal & Palka (1100px), grafik tren suhu di Laporan Heating, kartu Ringkasan Eksekutif Pimpinan, filter status/dermaga/bulan + CSV di Riwayat, modal alasan koreksi dalam aplikasi (tanpa prompt), dan pengingat Backup JSON 7 hari."
+  "notes": "Update v26.3: hapus RTDB lama (-160 KB) & 6 gambar tidak terpakai (-1.78 MB), modal konfirmasi in-app & Toast dengan Undo, status sinkronisasi offline interaktif, Mode Pimpinan (Read-Only), deteksi anomali otomatis sebelum laporan, Restore JSON mode Gabung (Merge)/Timpa, Laporan PDF 1 halaman siap tanda tangan, cadangan IndexedDB, grafik stok 7/30 hari & pembanding bulan lalu, lazy-render tab, navigasi Enter kolom lapangan, dan penyatuan blok CSS."
 }
