@@ -21,7 +21,6 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Setup Java 21
         uses: actions/setup-java@v4
@@ -30,7 +29,12 @@ jobs:
           java-version: 21
 
       - name: Install dependencies
-        run: npm ci
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: Calculate consistent version (for update without uninstall)
         id: ver
@@ -69,30 +73,30 @@ jobs:
           KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          node -e "
-            const fs = require('fs');
-            const gradlePath = 'android/app/build.gradle';
-            let g = fs.readFileSync(gradlePath, 'utf8');
-            g = g.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.VERSION_CODE);
-            g = g.replace(/versionName\s+\"[^\"]+\"/, 'versionName \"' + process.env.VERSION_NAME + '\"');
-            if (process.env.KEYSTORE_B64) {
-              const signingBlock = \`
-            signingConfigs {
-                release {
-                    storeFile file('bmhb-release.jks')
-                    storePassword System.getenv('KEYSTORE_PASS')
-                    keyAlias System.getenv('KEY_ALIAS')
-                    keyPassword System.getenv('KEY_PASS')
-                }
+          node <<'EOF'
+          const fs = require('fs');
+          const gradlePath = 'android/app/build.gradle';
+          let g = fs.readFileSync(gradlePath, 'utf8');
+          g = g.replace(/versionCode\s+\d+/, 'versionCode ' + process.env.VERSION_CODE);
+          g = g.replace(/versionName\s+"[^"]+"/, 'versionName "' + process.env.VERSION_NAME + '"');
+          if (process.env.KEYSTORE_B64) {
+            const signingBlock = [
+              '    signingConfigs {',
+              '        release {',
+              "            storeFile file('bmhb-release.jks')",
+              "            storePassword System.getenv('KEYSTORE_PASS')",
+              "            keyAlias System.getenv('KEY_ALIAS')",
+              "            keyPassword System.getenv('KEY_PASS')",
+              '        }',
+              '    }',
+            ].join('\n');
+            if (!g.includes('signingConfigs {')) {
+              g = g.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
             }
-\`;
-              if (!g.includes('signingConfigs {')) {
-                g = g.replace(/buildTypes\s*\{/, signingBlock + '\n    buildTypes {');
-              }
-              g = g.replace(/buildTypes\s*\{\s*release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
-            }
-            fs.writeFileSync(gradlePath, g);
-          "
+            g = g.replace(/buildTypes\s*\{\s*release\s*\{/, 'buildTypes {\n        release {\n            signingConfig signingConfigs.release');
+          }
+          fs.writeFileSync(gradlePath, g);
+          EOF
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > android/app/bmhb-release.jks
             echo "signed=true" >> "$GITHUB_ENV"
