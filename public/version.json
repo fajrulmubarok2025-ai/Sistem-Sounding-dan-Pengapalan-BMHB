@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v25.8",
+  "appVersion": "v25.9",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v25.8: optimasi tata letak desktop & laptop (header satu baris di layar lebar, sidebar Dashboard sticky, kontainer proporsional, header tabel sticky + highlight hover, scrollbar tipis, dan transisi grid adaptif)."
+  "notes": "Update v25.9: evaluasi Heating kini mengikuti Target Suhu lapangan (rentang muat CPO 50–55°C dihapus) dan tata letak gambar Laporan Heating Tangki didesain ulang agar padat, tanpa ruang kosong, serta menonjolkan KPI penting untuk pimpinan."
 }

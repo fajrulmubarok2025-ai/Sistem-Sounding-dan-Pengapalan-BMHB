@@ -2941,11 +2941,14 @@ function heatBase(id){
   const d=(savedHeating.base||{})['t'+id];if(!d||!d.time)return null;
   const c=heatCalc(id,d);return{...c,time:d.time,ms:new Date(d.time).getTime(),temp:c.avg};
 }
-const LOAD_TEMP={CPO:[50,55],PKO:[40,45]}; /* suhu muat anjuran Codex CXC 36-1987 */
 function heatEval(id){
   const b=heatBase(id),c=heatLatest(id);if(!b)return null;
-  const o={b,c,flags:[],hours:NaN,rise:NaN,perDay:NaN,dSnd:NaN},rg=LOAD_TEMP[byId[id]?.product];
-  if(c&&rg){if(c.temp>rg[1])o.flags.push(`Suhu di atas rentang muat ${rg[0]}–${rg[1]}°C`);o.range=`Rentang muat ${byId[id].product} ${rg[0]}–${rg[1]}°C: ${c.temp<rg[0]?'belum tercapai':(c.temp>rg[1]?'terlewati':'tercapai')}`;}
+  const o={b,c,flags:[],hours:NaN,rise:NaN,perDay:NaN,dSnd:NaN},tg=pD(savedHeating.target);
+  if(c&&isf(tg)){
+    const diff=c.temp-tg;
+    if(diff>=0){o.target=`Target ${fmt(tg,1)}°C: tercapai`;if(diff>3)o.flags.push(`Suhu ${fmt(diff,1)}°C di atas target ${fmt(tg,1)}°C`);}
+    else o.target=`Target ${fmt(tg,1)}°C: kurang ${fmt(-diff,1)}°C`;
+  }
   if(!c||!(new Date(c.time).getTime()>b.ms))return o;
   o.hours=(new Date(c.time).getTime()-b.ms)/3600000;o.dSnd=c.s-b.s;
   if(isf(b.temp)){o.rise=c.temp-b.temp;o.perDay=o.rise/o.hours*24;
@@ -2956,9 +2959,9 @@ function heatEval(id){
 }
 function heatEvalText(e){
   const b=e.b,l1=`Mulai ${formatDT(b.time,'short')} · Sebelum: ${isf(b.temp)?fmt(b.temp,0)+'°C':'—'} (A ${f1(b.ta)}/T ${f1(b.tm)}/B ${f1(b.tb)}) · Snd ${f1(b.s)} cm`;
-  if(!isf(e.hours))return{l1,l2:['Belum ada pengecekan setelah jam mulai.',e.range].filter(Boolean).join(' · ')};
+  if(!isf(e.hours))return{l1,l2:['Belum ada pengecekan setelah jam mulai.',e.target].filter(Boolean).join(' · ')};
   const m=Math.round(e.hours*60),dur=`${Math.floor(m/60)} j ${m%60} m`;
-  return{l1,l2:[`Lama ${dur}`,isf(e.rise)?`Naik ${sg1(e.rise)}°C (${fmt(e.rise/e.hours,2)}°C/jam)`:null,isf(e.dSnd)?`Sounding ${sg1(e.dSnd)} cm`:null,e.range].filter(Boolean).join(' · ')};
+  return{l1,l2:[`Lama ${dur}`,isf(e.rise)?`Naik ${sg1(e.rise)}°C (${fmt(e.rise/e.hours,2)}°C/jam)`:null,isf(e.dSnd)?`Sounding ${sg1(e.dSnd)} cm`:null,e.target].filter(Boolean).join(' · ')};
 }
 const sg1=v=>(v>0?'+':'')+fmt(v,1);
 function setHeatBase(id,k,v){
@@ -2967,7 +2970,7 @@ function setHeatBase(id,k,v){
 }
 function renderHeatBase(){
   const box=$('htBase');if(!box)return;const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean),sig=T.map(t=>t.id).join();
-  if(!T.length){box.dataset.sig='';box.innerHTML='<div class="heat-base-empty"><strong>⏱️ Sebelum Heating &amp; Evaluasi</strong><br>Pilih minimal 1 nomor tangki di atas untuk memunculkan form <strong>Jam Mulai Heating</strong>, sounding &amp; suhu awal, serta <strong>evaluasi otomatis</strong> (laju kenaikan °C/jam &amp; rentang muat Codex CXC 36-1987).</div>';return;}
+  if(!T.length){box.dataset.sig='';box.innerHTML='<div class="heat-base-empty"><strong>⏱️ Sebelum Heating &amp; Evaluasi</strong><br>Pilih minimal 1 nomor tangki di atas untuk memunculkan form <strong>Jam Mulai Heating</strong>, sounding &amp; suhu awal, serta <strong>evaluasi otomatis</strong> (durasi, laju kenaikan °C/jam, dan status terhadap Target Suhu lapangan).</div>';return;}
   if(box.dataset.sig!==sig){box.dataset.sig=sig;
     const fld=(id,k,lab,type,ph)=>`<div class="field"><label>${lab}</label><input id="hb_${k}_${id}" ${type} placeholder="${ph}" onchange="setHeatBase(${id},'${k}',this.value)"></div>`,num='type="text" inputmode="decimal"';
     box.innerHTML=T.map(t=>`<article class="tank"><div class="tankhead"><div class="tankname">${tkLabel(t)} · Sebelum Heating</div></div><div class="tankgrid">
@@ -2976,12 +2979,13 @@ function renderHeatBase(){
       <div style="grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${fld(t.id,'ta','Suhu Atas (°C)',num,'°C')}${fld(t.id,'tm','Suhu Tengah (°C)',num,'°C')}${fld(t.id,'tb','Suhu Bawah (°C)',num,'°C')}</div>
       <div id="hbEval${t.id}" class="hb-eval" style="grid-column:1/-1"></div></div></article>`).join('');
   }
+  const tg=pD(h.target);
   T.forEach(t=>{const d=(h.base||{})['t'+t.id]||{};
     ['time','s','ta','tm','tb'].forEach(k=>{const e=$(`hb_${k}_${t.id}`);if(e&&document.activeElement!==e)e.value=d[k]||'';});
     const out=$('hbEval'+t.id),ev=heatEval(t.id);if(!out)return;
     if(!ev){
-      const c=heatLatest(t.id),rg=LOAD_TEMP[t.product],parts=['<strong>Evaluasi:</strong> Isi <strong>Jam Mulai Heating</strong> agar durasi &amp; laju kenaikan suhu dihitung.'];
-      if(c&&rg){const st=c.temp<rg[0]?'belum tercapai':(c.temp>rg[1]?'terlewati':'tercapai');parts.push(`Suhu terakhir: <strong>${fmt(c.temp,0)}°C</strong> · Rentang muat ${esc(t.product)} ${rg[0]}–${rg[1]}°C: <strong>${st}</strong>.`);if(c.temp>rg[1])parts.push(`<div class="hb-flag">⚠️ Suhu di atas rentang muat ${rg[0]}–${rg[1]}°C</div>`);}
+      const c=heatLatest(t.id),parts=['<strong>Evaluasi:</strong> Isi <strong>Jam Mulai Heating</strong> agar durasi &amp; laju kenaikan suhu dihitung.'];
+      if(c&&isf(tg)){const diff=c.temp-tg,st=diff>=0?'tercapai':`kurang ${fmt(-diff,1)}°C`;parts.push(`Suhu terakhir: <strong>${fmt(c.temp,0)}°C</strong> · Target ${fmt(tg,1)}°C: <strong>${st}</strong>.`);if(diff>3)parts.push(`<div class="hb-flag">⚠️ Suhu ${fmt(diff,1)}°C di atas target ${fmt(tg,1)}°C</div>`);}
       out.innerHTML=parts.join('<br>');return;
     }
     const x=heatEvalText(ev);out.innerHTML=`<div><strong>Evaluasi:</strong> ${esc(x.l1)}</div><div>${esc(x.l2)}</div>${ev.flags.map(f=>`<div class="hb-flag">⚠️ ${esc(f)}</div>`).join('')}`;});
@@ -3118,46 +3122,148 @@ function generateHeatingImage(){
   const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean);
   if(!T.length)return alert('Pilih nomor tangki dulu.');
   const rows=heatRows();if(!rows.length)return alert('Belum ada catatan heating.');
-  const all=h.shareMode!=='last',n=T.length,w=1100,cardH=150,rowH=26,tg=pD(h.target);
+  const all=h.shareMode!=='last',n=T.length,w=1100,mx=32,cwFull=w-mx*2,rowH=26,tg=pD(h.target);
   const flat=[];rows.forEach(r=>T.forEach(t=>{if(r.cells[t.id])flat.push({r,t,c:r.cells[t.id]});}));const shown=all?flat.slice(-40):[];
-  const lastNote=[...rows].reverse().map(r=>r.log.note).find(Boolean)||'',EV=T.map(t=>({t,e:heatEval(t.id)})).filter(x=>x.e),evH=EV.length?22+EV.reduce((a,x)=>a+52+x.e.flags.length*16+8,0):0,hh=(all?(380+shown.length*rowH+30):(342+(lastNote?40:20)))+evH;
+  const lastNote=[...rows].reverse().map(r=>r.log.note).find(Boolean)||'';
+  const EV=T.map(t=>({t,e:heatEval(t.id)})).filter(x=>x.e);
+  const cardH=n===1?156:194;
+  const evH=EV.length?22+EV.reduce((a,x)=>a+(n===1?36:32)+x.e.flags.length*18+8,0):0;
+  const tblH=all?(24+30+shown.length*rowH+12):(lastNote?34:6);
+  const hh=80+14+56+18+20+cardH+16+evH+tblH+30;
   const canvas=$('shareCanvas'),ctx=canvas.getContext('2d',{alpha:false});setHD(canvas,ctx,w,hh);ctx.textAlign='left';
-  ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,hh);ctx.fillStyle='#0a2e33';ctx.fillRect(0,0,w,90);
-  cTxt(ctx,'LAPORAN HEATING TANGKI',35,40,'#fff','bold 22px');cTxt(ctx,brandName(),35,64,'#aee2d9','bold 12.5px');
-  cBox(ctx,35,105,w-70,68,10,'#fff');dm(ctx,55,120,'Nama Kapal',h.ship||'—','#11282c','16px',330);dm(ctx,430,120,'Tanggal',h.date?fmtD(h.date):'—','#11282c','16px',170);dm(ctx,650,120,'Tangki',T.map(t=>`OST ${t.id}`).join(' & '),'#086d63','16px',250);dm(ctx,930,120,'Target Suhu',isf(tg)?`${fmt(tg,1)} °C`:'—','#dc2626','16px',140);
-  let cy=190;cTxt(ctx,'KONDISI TERAKHIR (SUHU RATA-RATA ATAS · TENGAH · BAWAH)',35,cy,'#11282c','bold 11px');cy+=10;
-  const gap=12,cw=(w-70-gap*(n-1))/n;
-  T.forEach((t,i)=>{
-    const st=heatStats(t.id),c=heatLatest(t.id),x=35+i*(cw+gap),mw=cw-28;cBox(ctx,x,cy,cw,cardH,10,'#fff');
-    cTxt(ctx,`OST ${t.id} · ${t.product}${c?'  ·  '+formatDT(c.time,'short'):''}`,x+14,cy+22,'#085e54','bold 12px','left',mw);
-    cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',x+14,cy+56,st.reached?'#16a34a':'#11282c','bold 30px','left',mw);
-    cTxt(ctx,c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}`:'—',x+14,cy+76,'#577377','bold 11px','left',mw);
-    cTxt(ctx,c?`Sounding ${f1(c.s)} cm  ·  Stok ${isf(c.weight)?fmt(c.weight):'—'} Kg`:'—',x+14,cy+95,'#11282c','bold 11.5px','left',mw);
-    cTxt(ctx,c?`Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} Kg  ·  Selisih ${sg(c.diff)} Kg`:'—',x+14,cy+113,isf(c&&c.diff)?(c.diff>=0?'#16a34a':'#dc2626'):'#11282c','bold 11.5px','left',mw);
-    const info=[c&&isf(c.pct)?`${fmt(c.pct,1)}% Terisi`:null,isf(st.rate)?`Naik ${fmt(st.rate,1)} °C/jam`:null,st.reached?'Target tercapai':(st.eta?`ETA target ${fmtEst(st.eta)}`:null)].filter(Boolean).join(' · ');
-    cTxt(ctx,info||'—',x+14,cy+134,'#086d63','bold 11px','left',mw);
-  });
-  cy+=cardH+20;
+  ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,hh);
+  // Header ringkas & tegas
+  ctx.fillStyle='#0a2e33';ctx.fillRect(0,0,w,77);
+  ctx.fillStyle='#14b8a6';ctx.fillRect(0,77,w,3);
+  cTxt(ctx,'LAPORAN HEATING TANGKI',mx,35,'#fff','bold 22px');
+  cTxt(ctx,brandName(),mx,58,'#aee2d9','bold 12px');
+  const allReached=T.every(t=>heatStats(t.id).reached);
+  const badgeTxt=isf(tg)?(allReached?'✓ TARGET TERCAPAI':`TARGET ${fmt(tg,1)} °C`):'MONITORING';
+  cBox(ctx,w-mx-178,24,178,32,16,allReached?'#15803d':'#134e4a',allReached?'#4ade80':'#2dd4bf',1.2);
+  cTxt(ctx,badgeTxt,w-mx-89,45,'#fff','bold 11.5px','center',162);
+  // Meta strip dengan garis pemisah vertikal tipis
+  const my=94;cBox(ctx,mx,my,cwFull,56,10,'#fff','#d4e2df',1);
+  dm(ctx,mx+18,my+9,'Nama Kapal',h.ship||'—','#11282c','16px',390);
+  cBox(ctx,mx+424,my+12,1,32,0,'#e2ecea');
+  dm(ctx,mx+442,my+9,'Tanggal',h.date?fmtD(h.date):'—','#11282c','16px',170);
+  cBox(ctx,mx+630,my+12,1,32,0,'#e2ecea');
+  dm(ctx,mx+648,my+9,'Tangki',T.map(t=>`OST ${t.id}`).join(' · '),'#086d63','16px',220);
+  cBox(ctx,mx+884,my+12,1,32,0,'#e2ecea');
+  dm(ctx,mx+902,my+9,'Target Suhu',isf(tg)?`${fmt(tg,1)} °C`:'—',allReached?'#15803d':'#dc2626','16px',124);
+  // Helper progress bar & KPI tile
+  const drawBar=(bx,by,bw,bh,pct,col)=>{
+    cBox(ctx,bx,by,bw,bh,bh/2,'#e2ecea');
+    const fw=Math.max(pct>0?bh:0,Math.min(1,Math.max(0,pct))*bw);
+    if(fw>0)cBox(ctx,bx,by,fw,bh,bh/2,col);
+  };
+  const drawTile=(tx,ty,tw,th,lbl,val,sub,bg='#f4f8f7',bd='#e1ecea',vc='#11282c',lc='#577377')=>{
+    cBox(ctx,tx,ty,tw,th,8,bg,bd,1);
+    cTxt(ctx,lbl,tx+11,ty+16,lc,'bold 9.2px','left',tw-22);
+    cTxt(ctx,val,tx+11,ty+36,vc,'bold 14px','left',tw-22);
+    if(sub)cTxt(ctx,sub,tx+11,ty+50,'#577377','bold 9.5px','left',tw-22);
+  };
+  // KONDISI TERAKHIR (tata letak padat & mudah dibaca pimpinan)
+  let cy=my+56+18;cTxt(ctx,'RINGKASAN KONDISI TERAKHIR & TARGET LAPANGAN',mx,cy,'#0f3a36','bold 11px');cy+=10;
+  if(n===1){
+    const t=T[0],st=heatStats(t.id),c=heatLatest(t.id),ev=heatEval(t.id);
+    cBox(ctx,mx,cy,cwFull,cardH,12,'#fff','#d4e2df',1);
+    // Zona 1: Suhu Hero + Status Pill + Progress Bar + Sebaran A/T/B
+    const z1x=mx+18,z1w=286;
+    cBox(ctx,z1x,cy+15,96,22,6,'#e6f4f1');
+    cTxt(ctx,`OST ${t.id} · ${t.product}`,z1x+48,cy+30,'#065f46','bold 10.5px','center',88);
+    if(c)cTxt(ctx,formatDT(c.time,'short'),z1x+106,cy+30,'#577377','bold 11px','left',180);
+    cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',z1x,cy+80,st.reached?'#15803d':'#11282c','bold 42px','left',145);
+    if(c&&isf(tg)){
+      const diff=c.temp-tg,ok=diff>=0,pt=ok?'✓ TERCAPAI':`KURANG ${fmt(-diff,1)}°C`;
+      cBox(ctx,z1x+148,cy+52,134,26,13,ok?'#dcfce7':'#fef3c7',ok?'#86efac':'#fcd34d',1);
+      cTxt(ctx,pt,z1x+215,cy+69,ok?'#15803d':'#b45309','bold 10.5px','center',122);
+    }
+    const baseT=ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0);
+    const span=(isf(tg)&&tg>baseT)?(tg-baseT):15;
+    const pTemp=(c&&isf(tg))?Math.max(0,Math.min(1,(c.temp-baseT)/span)):0;
+    drawBar(z1x,cy+98,z1w-4,10,pTemp,st.reached?'#16a34a':'#0d9488');
+    cTxt(ctx,ev&&ev.b&&isf(ev.b.temp)?`Awal ${fmt(ev.b.temp,0)}°C`:'Progres Target',z1x,cy+121,'#577377','bold 9.5px','left',140);
+    cTxt(ctx,isf(tg)?`Target ${fmt(tg,1)}°C`:'Target belum diisi',z1x+z1w-4,cy+121,'#0f3a36','bold 9.5px','right',140);
+    cTxt(ctx,c?`Atas ${f1(c.ta)}°  ·  Tengah ${f1(c.tm)}°  ·  Bawah ${f1(c.tb)}°`:'—',z1x,cy+142,'#334155','bold 11px','left',z1w);
+    cBox(ctx,mx+320,cy+16,1,cardH-32,0,'#e2ecea');
+    // Zona 2: 4 KPI Pemanasan (2×2)
+    const z2x=mx+338,tw2=170,th2=58,g2=10;
+    const etaTxt=st.reached?'Target tercapai':(st.eta?fmtEst(st.eta):'Belum cukup data');
+    const rateVal=(ev&&isf(ev.hours)&&isf(ev.rise))?`${fmt(ev.rise/ev.hours,2)} °C/jam`:(isf(st.rate)?`${fmt(st.rate,2)} °C/jam`:'—');
+    const rateSub=(ev&&isf(ev.rise))?`Naik ${sg1(ev.rise)}°C dr awal`:'Laju terakhir';
+    let durVal='—',durSub='Isi Jam Mulai';
+    if(ev&&isf(ev.hours)){const m=Math.round(ev.hours*60);durVal=`${Math.floor(m/60)} j ${m%60} m`;durSub=`Mulai ${formatDT(ev.b.time,'short')}`;}
+    else if(ev&&ev.b){durSub=`Mulai ${formatDT(ev.b.time,'short')}`;}
+    const sndVal=c&&isf(c.s)?`${f1(c.s)} cm`:'—';
+    const sndSub=(ev&&isf(ev.dSnd))?`${sg1(ev.dSnd)} cm dr ${f1(ev.b.s)}`:`Meja ${fmt(t.meja,1)} cm`;
+    drawTile(z2x,cy+15,tw2,th2,'ESTIMASI TERCAPAI (ETA)',etaTxt,st.reached?'Siap muat sesuai target':'Perkiraan waktu',st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
+    drawTile(z2x+tw2+g2,cy+15,tw2,th2,'LAJU PEMANASAN',rateVal,rateSub);
+    drawTile(z2x,cy+15+th2+g2,tw2,th2,'LAMA HEATING',durVal,durSub);
+    drawTile(z2x+tw2+g2,cy+15+th2+g2,tw2,th2,'SOUNDING TERAKHIR',sndVal,sndSub);
+    cBox(ctx,mx+704,cy+16,1,cardH-32,0,'#e2ecea');
+    // Zona 3: 4 KPI Stok & Selisih (2×2)
+    const z3x=mx+722,tw3=143,th3=58,g3=10;
+    const diffOk=c&&isf(c.diff)?c.diff>=0:null;
+    drawTile(z3x,cy+15,tw3,th3,'STOK SOUNDING',c&&isf(c.weight)?`${fmt(c.weight)} Kg`:'—','Hasil ukur aktual');
+    drawTile(z3x+tw3+g3,cy+15,tw3,th3,'STOK BUKU (WB)',c&&isf(c.wb)?`${fmt(c.wb)} Kg`:'—','Referensi Harian');
+    drawTile(z3x,cy+15+th3+g3,tw3,th3,'SELISIH (SND − WB)',c&&isf(c.diff)?`${sg(c.diff)} Kg`:'—',diffOk===null?'—':(diffOk?'Plus / lebih':'Minus / kurang'),diffOk===null?'#f4f8f7':(diffOk?'#f0fdf4':'#fef2f2'),diffOk===null?'#e1ecea':(diffOk?'#86efac':'#fca5a5'),diffOk===null?'#11282c':(diffOk?'#15803d':'#dc2626'),'#577377');
+    drawTile(z3x+tw3+g3,cy+15+th3+g3,tw3,th3,'KAPASITAS TERISI',c&&isf(c.pct)?`${fmt(c.pct,1)} %`:'—','',c&&c.pct>92?'#fef2f2':'#f4f8f7',c&&c.pct>92?'#fca5a5':'#e1ecea',c&&c.pct>92?'#dc2626':'#086d63');
+    if(c&&isf(c.pct))drawBar(z3x+tw3+g3+11,cy+15+th3+g3+44,tw3-22,7,c.pct/100,c.pct>92?'#dc2626':'#0d9488');
+  }else{
+    const gap=12,cw=(cwFull-gap*(n-1))/n;
+    T.forEach((t,i)=>{
+      const st=heatStats(t.id),c=heatLatest(t.id),ev=heatEval(t.id),x=mx+i*(cw+gap),mw=cw-28;
+      cBox(ctx,x,cy,cw,cardH,12,'#fff','#d4e2df',1);
+      cTxt(ctx,`OST ${t.id} · ${t.product}${c?'  ·  '+formatDT(c.time,'short'):''}`,x+14,cy+22,'#085e54','bold 11.5px','left',mw);
+      cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',x+14,cy+58,st.reached?'#15803d':'#11282c','bold 32px','left',mw-110);
+      if(c&&isf(tg)){
+        const diff=c.temp-tg,ok=diff>=0;
+        cBox(ctx,x+cw-124,cy+35,110,22,11,ok?'#dcfce7':'#fef3c7',ok?'#86efac':'#fcd34d',1);
+        cTxt(ctx,ok?'✓ TERCAPAI':`-${fmt(-diff,1)}°C`,x+cw-69,cy+50,ok?'#15803d':'#b45309','bold 10px','center',102);
+      }
+      const baseT=ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0),span=(isf(tg)&&tg>baseT)?(tg-baseT):15;
+      drawBar(x+14,cy+68,mw,7,(c&&isf(tg))?Math.max(0,Math.min(1,(c.temp-baseT)/span)):0,st.reached?'#16a34a':'#0d9488');
+      cTxt(ctx,c?`A ${f1(c.ta)} · T ${f1(c.tm)} · B ${f1(c.tb)} · Snd ${f1(c.s)} cm`:'—',x+14,cy+91,'#577377','bold 10.5px','left',mw);
+      const tW=(mw-8)/2;
+      drawTile(x+14,cy+101,tW,52,'ETA TARGET',st.reached?'Tercapai':(st.eta?fmtEst(st.eta):'—'),isf(st.rate)?`+${fmt(st.rate,1)} °C/jam`:'',st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
+      drawTile(x+14+tW+8,cy+101,tW,52,'SELISIH (SND − WB)',c&&isf(c.diff)?`${sg(c.diff)} Kg`:'—',c&&isf(c.pct)?`${fmt(c.pct,1)}% terisi`:'','#f4f8f7','#e1ecea',isf(c&&c.diff)?(c.diff>=0?'#15803d':'#dc2626'):'#11282c');
+      cTxt(ctx,c?`Stok Snd: ${isf(c.weight)?fmt(c.weight):'—'} Kg  ·  Buku: ${isf(c.wb)?fmt(c.wb):'—'} Kg`:'—',x+14,cy+175,'#334155','bold 10.5px','left',mw);
+    });
+  }
+  cy+=cardH+16;
+  // Strip Baseline & Peringatan (ringkas, tanpa ruang kosong)
   if(EV.length){
-    cTxt(ctx,'SEBELUM HEATING & EVALUASI',35,cy,'#11282c','bold 11px');cy+=10;
-    EV.forEach(({t,e})=>{const x=heatEvalText(e),bh=52+e.flags.length*16;cBox(ctx,35,cy,w-70,bh,8,'#fff');
-      cTxt(ctx,`OST ${t.id}`,49,cy+21,'#085e54','bold 12px');cTxt(ctx,x.l1,125,cy+21,'#11282c','bold 11.5px','left',w-180);cTxt(ctx,x.l2,125,cy+40,'#086d63','bold 11.5px','left',w-180);
-      e.flags.forEach((f,i)=>cTxt(ctx,'! '+f,125,cy+57+i*16,'#dc2626','bold 11px','left',w-180));cy+=bh+8;});
+    cTxt(ctx,'SEBELUM HEATING & PERINGATAN',mx,cy,'#0f3a36','bold 11px');cy+=10;
+    EV.forEach(({t,e})=>{
+      const b=e.b,bh=(n===1?36:32)+e.flags.length*18;
+      cBox(ctx,mx,cy,cwFull,bh,8,'#fff',e.flags.length?'#fca5a5':'#d4e2df',1);
+      cBox(ctx,mx+12,cy+8,54,19,5,'#e6f4f1');
+      cTxt(ctx,`OST ${t.id}`,mx+39,cy+21,'#065f46','bold 10.5px','center',48);
+      const baseLine=`Mulai ${formatDT(b.time,'short')}  ·  Awal ${isf(b.temp)?fmt(b.temp,0)+'°C':'—'} (A ${f1(b.ta)} / T ${f1(b.tm)} / B ${f1(b.tb)})  ·  Snd ${f1(b.s)} cm`;
+      cTxt(ctx,baseLine,mx+78,cy+21,'#11282c','bold 11px','left',cwFull-290);
+      if(e.target)cTxt(ctx,e.target,w-mx-14,cy+21,e.target.includes('tercapai')?'#15803d':'#b45309','bold 11px','right',200);
+      e.flags.forEach((f,i)=>cTxt(ctx,'! '+f,mx+78,cy+41+i*18,'#dc2626','bold 11px','left',cwFull-96));
+      cy+=bh+8;
+    });
     cy+=12;
   }
+  // Tabel Riwayat Pengecekan
   if(all){
-    cTxt(ctx,'RIWAYAT PENGECEKAN',35,cy,'#11282c','bold 11px');cy+=10;
-    const cols=[['WAKTU',45,115],['TANGKI',165,55],['SND (cm)',225,55],['ATAS',285,48],['TENGAH',335,55],['BAWAH',393,50],['RATA² °C',448,62],['STOK SND (Kg)',515,100],['STOK BUKU (Kg)',620,100],['SELISIH (Kg)',725,95],['% ISI',825,55],['CATATAN',885,185]];
-    cBox(ctx,35,cy,w-70,28,6,'#0a3339');cols.forEach(([l,x])=>cTxt(ctx,l,x,cy+18,'#9df2e4','bold 9.5px'));cy+=28;
+    cTxt(ctx,'RIWAYAT PENGECEKAN',mx,cy,'#0f3a36','bold 11px');cy+=10;
+    const cols=[['WAKTU',mx+10,115,'left'],['TANGKI',mx+130,55,'left'],['SND (cm)',mx+190,62,'left'],['ATAS',mx+257,46,'left'],['TENGAH',mx+308,52,'left'],['BAWAH',mx+365,48,'left'],['RATA² °C',mx+418,74,'left'],['STOK SND (Kg)',mx+497,98,'left'],['STOK BUKU (Kg)',mx+600,98,'left'],['SELISIH (Kg)',mx+703,92,'left'],['% ISI',mx+800,52,'left'],['CATATAN',mx+857,170,'left']];
+    cBox(ctx,mx,cy,cwFull,30,6,'#0a3339');cols.forEach(([l,x])=>cTxt(ctx,l,x,cy+19,'#9df2e4','bold 9.5px'));cy+=30;
     shown.forEach(({r,t,c},k)=>{
-      const first=k===0||shown[k-1].r!==r;cBox(ctx,35,cy,w-70,rowH,0,k%2?'#f4f9f8':'#fff');
-      const tx=(i,v,col,f='11px')=>cTxt(ctx,v,cols[i][1],cy+17,col||'#11282c',f,'left',cols[i][2]);
+      const first=k===0||shown[k-1].r!==r;cBox(ctx,mx,cy,cwFull,rowH,0,k%2?'#f4f9f8':'#fff');
+      const tx=(i,v,col,f='11px')=>cTxt(ctx,v,cols[i][1],cy+17,col||'#11282c',f,cols[i][3],cols[i][2]);
       tx(0,first?formatDT(r.log.time,'short'):'','#11282c','bold 10.5px');tx(1,`OST ${t.id}`,'#085e54','bold 11px');tx(2,f1(c.s));tx(3,f1(c.ta));tx(4,f1(c.tm));tx(5,f1(c.tb));
-      tx(6,fmt(c.temp,0)+(isf(c.d)?` (${c.d>=0?'+':''}${fmt(c.d,1)})`:''),(isf(tg)&&c.temp>=tg)?'#16a34a':'#11282c','bold 11px');
-      tx(7,isf(c.weight)?fmt(c.weight):'—');tx(8,isf(c.wb)?fmt(c.wb):'—');tx(9,sg(c.diff),isf(c.diff)?(c.diff>=0?'#16a34a':'#dc2626'):'#11282c','bold 11px');tx(10,isf(c.pct)?fmt(c.pct,1)+'%':'—',c.pct>92?'#dc2626':'#086d63','bold 11px');
+      tx(6,fmt(c.temp,0)+(isf(c.d)?` (${c.d>=0?'+':''}${fmt(c.d,1)})`:''),(isf(tg)&&c.temp>=tg)?'#15803d':'#11282c','bold 11px');
+      tx(7,isf(c.weight)?fmt(c.weight):'—');tx(8,isf(c.wb)?fmt(c.wb):'—');tx(9,sg(c.diff),isf(c.diff)?(c.diff>=0?'#15803d':'#dc2626'):'#11282c','bold 11px');tx(10,isf(c.pct)?fmt(c.pct,1)+'%':'—',c.pct>92?'#dc2626':'#086d63','bold 11px');
       tx(11,first?(r.log.note||''):'','#577377','10.5px');cy+=rowH;
     });
-  }else if(lastNote)cTxt(ctx,`Catatan: ${lastNote}`,35,cy+4,'#577377','bold 11.5px','left',w-70);
+    cBox(ctx,mx,cy,cwFull,1,0,'#d4e2df');cy+=10;
+  }else if(lastNote){cTxt(ctx,`Catatan terakhir: ${lastNote}`,mx,cy+14,'#577377','bold 11.5px','left',cwFull);cy+=26;}
+  const now=new Date(),stamp=`${pad(now.getDate())}/${pad(now.getMonth()+1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())} WIB`;
+  cTxt(ctx,`Dicetak ${stamp} · ${brandName()}`,w-mx,hh-10,'#64748b','bold 9.5px','right');
   showImageModal(canvas,`Laporan_Heating_${(h.ship||'Tangki').replace(/\s+/g,'_')}_${h.date}.png`,'LAPORAN HEATING TANGKI');
 }
 function shareHeatingWA(){
@@ -3545,7 +3651,7 @@ function renderSettings(){
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
   <div class="panel-card"><h3 class="set-h">🔐 Keamanan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button></div>
   <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML(false)">⬇️ Download HTML (Komputer)</button><button type="button" class="btn share" onclick="downloadDesktopHTML(true)">📤 Kirim HTML (WA/Drive)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
-  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.8</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
+  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.9</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
   <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
 }
 async function downloadDesktopHTML(shareOnly=false){
