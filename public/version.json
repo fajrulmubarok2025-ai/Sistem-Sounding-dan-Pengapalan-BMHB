@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v26.0",
+  "appVersion": "v26.1",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v26.0: desain ulang laporan START & STOP Pengapalan 1100px agar padat dan mudah dibaca pimpinan (serasi dengan Laporan Heating), plus validasi & status signing APK yang jelas di GitHub Release."
+  "notes": "Update v26.1: perbaiki bug data ganda Riwayat Pengapalan (autoFillShip, saveMeta, reset, heatShipment, sinkron Cloud), tambah tombol Gabungkan & Rapikan Duplikat otomatis, dan ubah tabel Riwayat menjadi kartu rapi di layar HP."
 }

@@ -102,7 +102,7 @@ input[readonly]{background:var(--surface-alt)!important;cursor:default;}
 .tank{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:15px;box-shadow:var(--shadow);}
 .tankhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;flex-wrap:wrap;gap:6px;}
 .tankname{font-size:15px;font-weight:800;color:var(--teal-dark);}
-.tag{font-size:10.5px;color:var(--teal);background:var(--teal-light);padding:3px 9px;border-radius:16px;font-weight:700;}
+.tag{display:inline-block;font-size:10.5px;color:var(--teal);background:var(--teal-light);padding:3px 9px;border-radius:16px;font-weight:700;white-space:nowrap;line-height:1.25;vertical-align:middle;}
 .tag.entity{background:#e0f2fe;color:#0369a1;border:1px solid #bae6fd;}
 .tankgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
 .divider{grid-column:1/-1;border-top:1px dashed var(--line);margin:6px 0 2px;padding-top:6px;font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;}
@@ -441,7 +441,62 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
 @media print{.stop-eta{display:none!important}}
 .hb-eval{font-size:12px;line-height:1.6;background:var(--teal-light,#e6f4f1);border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:var(--ink)}.hb-eval:empty{display:none}.hb-flag{color:var(--red);font-weight:700}
 .heat-base-empty{grid-column:1/-1;background:var(--surface-alt);border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.5}
-.heat-tag{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;margin:3px 0}.heat-del{border:0;background:none;padding:6px 0;color:var(--red);font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer}
+.heat-tag{font-size:11px;font-weight:600;color:var(--muted);line-height:1.4;margin:5px 0 2px;padding:5px 8px;border-radius:8px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.28);display:inline-block;max-width:100%;white-space:normal;text-align:left}.heat-del{border:0;background:none;padding:4px 0 0;color:var(--red);font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer;min-height:auto!important}
+</style>
+<style id="history-polish">
+.hist-dup-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:10px 13px;margin-bottom:12px;border-radius:10px;background:#fef3c7;border:1.5px solid #f59e0b;color:#78350f;font-size:12.5px;line-height:1.45;}
+body.dark-mode .hist-dup-banner{background:rgba(245,158,11,.16);border-color:rgba(251,191,36,.5);color:#fde68a;}
+.hist-badges{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center;}
+.hist-ship-name{font-weight:800;color:var(--teal-dark);font-size:13px;line-height:1.3;}
+.hist-table th:nth-child(2),.hist-table td:nth-child(2){text-align:left;}
+.hist-table th:nth-child(3),.hist-table td:nth-child(3){text-align:center;}
+.hist-table th:nth-child(9),.hist-table td:nth-child(9){text-align:left;}
+.hist-table td:nth-child(1),.hist-table td:nth-child(4),.hist-table td:nth-child(5),.hist-table td:nth-child(6),.hist-table td:nth-child(7),.hist-table td:nth-child(8),.hist-table td:nth-child(10){white-space:nowrap;}
+.hist-table tr.hist-active td{background:var(--teal-light);}
+.hist-table tr.hist-done td{background:rgba(22,163,74,.06);}
+.hist-table tr.hist-done.hist-active td{background:rgba(20,184,166,.12);}
+body.dark-mode .hist-table tr.hist-active td{background:rgba(20,184,166,.14);}
+body.dark-mode .hist-table tr.hist-done td{background:rgba(34,197,94,.08);}
+.hist-actions-cell{display:flex;gap:4px;justify-content:flex-end;flex-wrap:nowrap;}
+@media(min-width:768px){
+  .hist-table{min-width:980px;}
+}
+@media(max-width:767px){
+  .hist-table-wrap{overflow-x:visible!important;}
+  .hist-table{display:block;width:100%!important;min-width:0!important;border:0;}
+  .hist-table thead{display:none;}
+  .hist-table tbody{display:flex;flex-direction:column;gap:12px;}
+  .hist-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px 10px;background:var(--surface);border:1.5px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.04);position:relative;}
+  .hist-table tr.hist-active{border-color:var(--teal);background:var(--surface);}
+  .hist-table tr.hist-done{border-color:#86efac;background:rgba(22,163,74,.05);}
+  body.dark-mode .hist-table tr.hist-done{border-color:rgba(74,222,128,.35);background:rgba(22,163,74,.09);}
+  .hist-table tr.hist-empty-row{display:block;text-align:center;padding:18px;}
+  .hist-table tr.hist-empty-row td{display:block;text-align:center!important;padding:0;border:0;}
+  .hist-table td{display:flex!important;flex-direction:column;align-items:flex-start!important;text-align:left!important;padding:0!important;border:0!important;white-space:normal!important;min-width:0;}
+  .hist-table td[data-label]::before{content:attr(data-label);font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);margin-bottom:2px;}
+  .hist-table td.hist-col-ship{grid-column:1/-1;order:1;padding-bottom:8px!important;border-bottom:1px dashed var(--line)!important;}
+  .hist-table td.hist-col-ship::before,.hist-table td.hist-col-actions::before{display:none;}
+  .hist-ship-name{font-size:14.5px;}
+  .hist-table td.hist-col-date{order:2;}
+  .hist-table td.hist-col-jetty{order:3;align-items:flex-end!important;text-align:right!important;}
+  .hist-table td.hist-col-contract{order:4;}
+  .hist-table td.hist-col-bl{order:5;}
+  .hist-table td.hist-col-diffip{order:6;}
+  .hist-table td.hist-col-sf{order:7;}
+  .hist-table td.hist-col-diffsf{order:8;}
+  .hist-table td.hist-col-tanks{order:9;}
+  .hist-table td.hist-col-actions{grid-column:1/-1;order:10;padding-top:8px!important;border-top:1px dashed var(--line)!important;display:block!important;}
+  .hist-actions-cell{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:6px;width:100%;}
+  .hist-actions-cell .btn-mini{margin-right:0!important;min-height:36px!important;padding:6px 6px!important;font-size:11.5px!important;justify-content:center;}
+  .hist-table .heat-tag{display:block;width:100%;margin-top:6px;padding:6px 9px;}
+  .hist-table .heat-del{padding:4px 0 0;display:inline-block;}
+  .hist-table tr.hist-active td,.hist-table tr.hist-done td,.hist-table tr.hist-done.hist-active td{background:transparent!important;}
+  .hist-table td.hist-col-diffsf br{display:none;}
+  .hist-table td.hist-col-diffsf small{margin-left:4px;}
+  #tab-history .panel-card>div:first-child>div:last-child{width:100%;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px!important;}
+  #tab-history #histSearchInput{grid-column:1/-1;width:100%;}
+  #tab-history .panel-card>div:first-child>div:last-child .btn-mini{min-height:38px;font-size:11px;padding:6px 6px;}
+}
 </style>
 <style id="desktop-polish">
 /* === v25.8: Optimasi Tata Letak Desktop & Laptop (mobile/APK < 900px tidak terpengaruh) === */
@@ -774,7 +829,8 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
           <button class="btn-mini" onclick="$('importFullInput').click()">📂 Restore Full JSON</button>
         </div>
       </div>
-      <div style="overflow-x:auto;"><table class="hist-table"><thead><tr><th>Tanggal</th><th>Nama Kapal</th><th>Dermaga</th><th>Kontrak (Kg)</th><th>Realisasi B/L (Kg)</th><th>Diff vs IP (Kg)</th><th>Total SF (Kg)</th><th>Diff SF vs B/L (Kg)</th><th>Tangki Muat</th><th>Aksi</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
+      <div id="histDupBanner" class="hist-dup-banner" style="display:none;"></div>
+      <div class="hist-table-wrap" style="overflow-x:auto;"><table class="hist-table"><thead><tr><th>Tanggal</th><th>Nama Kapal</th><th>Dermaga</th><th>Kontrak (Kg)</th><th>Realisasi B/L (Kg)</th><th>Diff vs IP (Kg)</th><th>Total SF (Kg)</th><th>Diff SF vs B/L (Kg)</th><th>Tangki Muat</th><th>Aksi</th></tr></thead><tbody id="historyTableBody"></tbody></table></div>
     </div>
   </div>
 
@@ -1069,9 +1125,47 @@ applyDensitySettings();
 const fmtCache={};
 const fmt=(n,d=0)=>isf(n)?(fmtCache[d]||(fmtCache[d]=new Intl.NumberFormat('id-ID',{maximumFractionDigits:d,minimumFractionDigits:d}))).format(n):'—';
 let byId=Object.fromEntries(TANKS_CONFIG.map(t=>[t.id,t]));
+const _normShip=n=>String(n||'').replace(/\s+/g,' ').trim().toLowerCase();
+const _deletedShipIds=new Set();
+function shipHasContent(st){
+  if(!st||typeof st!=='object')return false;
+  if(st.finished||st.locked)return true;
+  if(String(st.meta?.ship||'').trim())return true;
+  if(pK(st.meta?.contract)>0||pK(st.meta?.shipSounding)>0)return true;
+  if(Array.isArray(st.hourlyLogs)&&st.hourlyLogs.length>0)return true;
+  if(Object.values(st.heating?.logs||[]).length>0)return true;
+  if(st.jetty&&Object.entries(st.jetty).some(([k,v])=>k!=='name'&&String(v||'').trim()))return true;
+  for(const k of Object.keys(st)){
+    if(!/^\d+$/.test(k))continue;
+    const td=st[k];
+    if(td&&typeof td==='object'&&(td.dry1||['s0','s1','startP','stopP','tS0','tS1','wb','targetKg','blowAkhir','kurasS','kurasE'].some(f=>String(td[f]||'').trim())))return true;
+  }
+  return false;
+}
+function shipScore(st){
+  if(!st||typeof st!=='object')return 0;
+  let sc=0;
+  if(st.finished)sc+=1000;
+  if(st.locked)sc+=200;
+  if(pK(st.meta?.contract)>0)sc+=200;
+  if(pK(st.meta?.shipSounding)>0)sc+=80;
+  if(Array.isArray(st.hourlyLogs))sc+=st.hourlyLogs.length*10;
+  const hLogs=Object.values(st.heating?.logs||[]).length;
+  if(hLogs)sc+=hLogs*50;
+  if(st.jetty)Object.entries(st.jetty).forEach(([k,v])=>{if(k!=='name'&&String(v||'').trim())sc+=15;});
+  for(const k of Object.keys(st)){
+    if(!/^\d+$/.test(k))continue;
+    const td=st[k];
+    if(td&&typeof td==='object'){
+      if(td.dry1)sc+=120;
+      ['s0','s1','startP','stopP','wb','targetKg','tS0','tS1','blowAkhir'].forEach(f=>{if(String(td[f]||'').trim())sc+=60;});
+    }
+  }
+  return sc;
+}
 let saved=lsG('bmhb_active_shipment_data',{}),savedShipmentHistory=lsG('bmhb_shipment_history_v1',{}),savedDailyHistory=lsG('bmhb_daily_history_records',{}),savedDaily=lsG('bmhb_daily_v13',{});
 let activeShipId=lsG('bmhb_active_shipment_id',null)||(saved.shipId)||(saved.meta?.date)||genShipId();
-if(saved&&saved.meta&&saved.meta.date&&(!savedShipmentHistory[activeShipId]||saved.shipId===activeShipId)){saved.shipId=activeShipId;savedShipmentHistory[activeShipId]=saved;}
+if(saved&&saved.meta&&saved.meta.date&&shipHasContent(saved)&&(!savedShipmentHistory[activeShipId]||saved.shipId===activeShipId)){saved.shipId=activeShipId;savedShipmentHistory[activeShipId]=saved;}
 const normalizeTanksList=val=>Array.isArray(val)?val:(val&&typeof val==='object'?Object.values(val).map(Number).filter(isf):[]);
 let activeShipTanks=normalizeTanksList(saved.activeTanks);if(!activeShipTanks.length)activeShipTanks=[1];
 let isRestoring=false,results={},shipmentCloudLoaded=false,dailyCloudLoaded=false;
@@ -1256,7 +1350,8 @@ function startCloud(){if(CLOUD_STARTED)return;CLOUD_STARTED=true;if(typeof fireb
     const ch=snap.val();shipmentCloudLoaded=true;
     if(ch){
       const merged={...ch};
-      if(saved&&saved.shipId&&!ch[saved.shipId]&&(saved.meta?.ship||Object.keys(saved).some(k=>!isNaN(k)&&saved[k]?.s0)))merged[saved.shipId]=saved;
+      _deletedShipIds.forEach(id=>delete merged[id]);
+      if(saved&&saved.shipId&&!_deletedShipIds.has(saved.shipId)&&!ch[saved.shipId]&&shipHasContent(saved))merged[saved.shipId]=saved;
       savedShipmentHistory=merged;
       lsS('bmhb_shipment_history_v1',savedShipmentHistory);
       if(activeShipId&&savedShipmentHistory[activeShipId]&&!q('#tab-sounding input:focus,#tab-sounding select:focus'))loadShipmentDataById(activeShipId,true);
@@ -1301,12 +1396,20 @@ function forcePullCloud(){
   if(!db)return alert("Koneksi cloud belum siap.");
   setCloudBadge("connecting","🔄 Menarik Data Cloud...");
   db.ref('bmhb_data/heating').once('value').then(s=>{const v=s.val();if(v)applyHeatingFromCloud(v);});
-  Promise.all([db.ref('bmhb_data/shipment_history').once('value'),db.ref('bmhb_data/daily_history').once('value'),db.ref('bmhb_data/palka_data').once('value'),db.ref('bmhb_data/calibration_data').once('value')]).then(([sH,dH,pS,cS])=>{
-    const sh=sH.val(),dh=dH.val(),pd=pS.val(),cd=cS.val();
-    if(sh){savedShipmentHistory=sh;lsS('bmhb_shipment_history_v1',sh);if(sh[activeShipId])loadShipmentDataById(activeShipId,true);renderShipmentHistoryTable();}
+  Promise.all([db.ref('bmhb_data/shipment_history').once('value'),db.ref('bmhb_data/daily_history').once('value'),db.ref('bmhb_data/palka_data').once('value'),db.ref('bmhb_data/palka_archive').once('value'),db.ref('bmhb_data/calibration_data').once('value')]).then(([sH,dH,pS,pA,cS])=>{
+    const sh=sH.val(),dh=dH.val(),pd=pS.val(),pa=pA.val(),cd=cS.val();
+    if(sh){
+      const merged={...sh};
+      Object.keys(cloudSaveTimers).forEach(id=>{if(savedShipmentHistory[id])merged[id]=savedShipmentHistory[id];});
+      savedShipmentHistory=merged;lsS('bmhb_shipment_history_v1',merged);
+      if(merged[activeShipId])loadShipmentDataById(activeShipId,true);
+      renderShipmentHistoryTable();
+    }
     if(dh){savedDailyHistory=dh;lsS('bmhb_daily_history_records',dh);loadDailyDataForDate($('dailyDate').value||todayLocal());}
-    if(pd){if(pd.tanks&&!Array.isArray(pd.tanks))pd.tanks=Object.values(pd.tanks);savedPalkaData=pd;lsS('bmhb_palka_sheet_v1',pd);loadPalkaDataToForm();}
+    if(pa&&typeof pa==='object'){Object.keys(pa).forEach(k=>{const o=palkaNormalize(pa[k]);if(o)palkaByShip[k]=o;});lsS('bmhb_palka_by_ship',palkaByShip);}
+    if(pd){if(pd.tanks&&!Array.isArray(pd.tanks))pd.tanks=Object.values(pd.tanks);savedPalkaData=pd;lsS('bmhb_palka_sheet_v1',pd);palkaStore(pd);loadPalkaDataToForm();}
     if(cd&&cd.anchors&&cd.tanks){CALIBRATION_ANCHORS=cd.anchors;TANKS_CONFIG=Array.isArray(cd.tanks)?cd.tanks:Object.values(cd.tanks);byId=Object.fromEntries(TANKS_CONFIG.map(t=>[t.id,t]));lsS('bmhb_custom_tanks_config',TANKS_CONFIG);lsS('bmhb_custom_calibration',CALIBRATION_ANCHORS);renderTankChips();renderShipmentTanks();renderDailyRows();initStoperDropdown();updateTimesAndRecalc();recalcDaily(false);}
+    renderShipmentHistoryTable();
     setCloudBadge("online","🟢 Cloud Terhubung (Live Sync)");alert('✅ Semua data berhasil ditarik dari Cloud!');
   }).catch(err=>{setCloudBadge("error","🔴 Error Cloud");alert('Gagal menarik Cloud: '+err.message);});
 }
@@ -1758,10 +1861,13 @@ function saveMeta(force=false){samakanKuras();
   const dv=$('date').value||todayLocal(),now=new Date(),ts=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
   const st={shipId:sid,lastSaved:ts,hourlyLogs:Array.isArray(saved.hourlyLogs)?saved.hourlyLogs:[],shiftLogs:Array.isArray(saved.shiftLogs)?saved.shiftLogs:[],changeLog:Array.isArray(saved.changeLog)?saved.changeLog:[],stageDoneAt:(saved.stageDoneAt&&typeof saved.stageDoneAt==='object')?saved.stageDoneAt:{},autoJam:saved.autoJam||{},heating:saved.heating||null,lastBy:'',finished:!!$('jtyDisconnect').value,finishedAt:$('jtyDisconnect').value||'',locked:!!saved.locked,lockedAt:saved.lockedAt||'',meta:{date:dv,ship:$('ship').value,contract:$('contract').value,shipSounding:$('shipSounding').value,shipToleranceLimit:$('shipToleranceLimit').value},activeTanks:[...activeShipTanks],pumpSpeed:$('pumpSpeed').value,jetty:{name:$('jtyName').value,tiba:$('jtyTiba').value,sandar:$('jtySandar').value,meeting:$('jtyMeeting').value,palka:$('jtyPalka').value,connect:$('jtyConnect').value,blowAwal:$('jtyBlowAwal').value,soundAwal:$('jtySoundAwal').value,startPompa:$('jtyStartPompa').value,stopPompa:$('jtyStopPompa').value,soundAkhir:$('jtySoundAkhir').value,blowAkhir:$('jtyBlowAkhir').value,disconnect:$('jtyDisconnect').value,rencanaSounding:$('jtyRencanaSounding').value}};
   for(const t of TANKS_CONFIG){const els=qa(`[data-stank="${t.id}"] [data-k]`);if(els.length){st[t.id]={};els.forEach(i=>st[t.id][i.dataset.k]=(i.type==='checkbox'?i.checked:i.value));}else if(saved&&saved[t.id])st[t.id]=saved[t.id];}
-  const wasFin=!!(saved&&saved.finished&&saved.shipId===sid);saved=st;savedShipmentHistory[sid]=st;if(st.finished&&!wasFin&&!isRestoring)setTimeout(()=>onShipFinished(true),50);
-  lsS('bmhb_active_shipment_id',sid);lsS('bmhb_active_shipment_data',st);scheduleHistoryFlush();
-  $('autoSaveTime').textContent=ts+" (Tersimpan)";$('activeShipIdLabel').textContent=sid;
-  if(db){
+  const wasFin=!!(saved&&saved.finished&&saved.shipId===sid);saved=st;
+  const shouldStore=shipHasContent(st)||!!savedShipmentHistory[sid];
+  if(shouldStore){_deletedShipIds.delete(sid);savedShipmentHistory[sid]=st;scheduleHistoryFlush();}
+  if(st.finished&&!wasFin&&!isRestoring)setTimeout(()=>onShipFinished(true),50);
+  lsS('bmhb_active_shipment_id',sid);lsS('bmhb_active_shipment_data',st);
+  $('autoSaveTime').textContent=ts+(shouldStore?" (Tersimpan)":" (Draft kosong)");$('activeShipIdLabel').textContent=sid;
+  if(db&&shouldStore){
     clearTimeout(cloudSaveTimers[sid]);
     const pushNow=()=>{
       delete cloudSaveTimers[sid];
@@ -1781,7 +1887,7 @@ function loadShipmentDataById(id,upd=true){_loadAt=Date.now();_stg={};
   renderTankChips();renderShipmentTanks();
   if(upd)$('date').value=saved.meta?.date||todayLocal();
   $('activeShipIdLabel').textContent=activeShipId;
-  $('ship').value=saved.meta?.ship||'';$('contract').value=fT(saved.meta?.contract||'');$('shipSounding').value=fT(saved.meta?.shipSounding||'');$('shipToleranceLimit').value=saved.meta?.shipToleranceLimit||SETTINGS.tolDef;$('pumpSpeed').value=saved.pumpSpeed||'250';
+  $('ship').value=saved.meta?.ship||'';$('contract').value=fT(saved.meta?.contract||'');$('shipSounding').value=fT(saved.meta?.shipSounding||'');$('shipToleranceLimit').value=saved.meta?.shipToleranceLimit||SETTINGS.tolDef;$('pumpSpeed').value=saved.pumpSpeed||SETTINGS.pumpDef;
   if($('hrSnd'))$('hrSnd').value='';if($('hrTemp'))$('hrTemp').value='';if($('hrNote'))$('hrNote').value='';
   qa('.jetty-grid input').forEach(i=>i.value='');
   if(saved.jetty){selectJetty(saved.jetty.name||JETTY_DEF(),true);for(const[k,v]of Object.entries(saved.jetty)){const el=$('jty'+k.charAt(0).toUpperCase()+k.slice(1));if(el)el.value=v||'';}}
@@ -1809,20 +1915,132 @@ function openShipmentOnDate(d){
 $('date').addEventListener('change',()=>{const d=$('date').value;if(d&&!isRestoring&&openShipmentOnDate(d))return;saveMeta();});
 
 function shipFigureFor(k,it){const o=palkaNormalize(palkaByShip[k]);if(o&&palkaHasData(o)){const prod=o.product||'CPO';let t=0;(o.tanks||[]).forEach(r=>{if(!r)return;const vol=+r.volume,temp=pD(r.temp);let c=pD(r.corr);if(!isf(c)||c<=0)c=1;if(isf(temp)&&isf(vol)&&vol>0)t+=Math.round(vol*getDensity(prod,temp)*c);});if(t>0)return t;}return pK(it&&it.meta&&it.meta.shipSounding)||0;}
+function findDuplicateShipGroups(){
+  const groups={};
+  Object.keys(savedShipmentHistory||{}).forEach(k=>{
+    const it=savedShipmentHistory[k];if(!it||it.finished)return;
+    const nm=_normShip(it.meta?.ship),dt=it.meta?.date||'';
+    if(!nm||!dt)return;
+    const key=dt+'|'+nm;
+    (groups[key]=groups[key]||[]).push(k);
+  });
+  return Object.entries(groups).filter(([,ids])=>ids.length>1).map(([key,ids])=>{
+    ids.sort((a,b)=>shipScore(savedShipmentHistory[b])-shipScore(savedShipmentHistory[a]));
+    return{key,date:savedShipmentHistory[ids[0]]?.meta?.date||'',ship:savedShipmentHistory[ids[0]]?.meta?.ship||'',ids};
+  });
+}
+function renderHistDupBanner(){
+  const b=$('histDupBanner');if(!b)return;
+  const dups=findDuplicateShipGroups();
+  if(!dups.length){b.style.display='none';b.innerHTML='';return;}
+  const extra=dups.reduce((a,g)=>a+(g.ids.length-1),0);
+  const sample=dups.slice(0,2).map(g=>`${esc(g.ship)} (${g.ids.length}× · ${esc(g.date)})`).join(', ');
+  b.style.display='flex';
+  b.innerHTML=`<div><strong>⚠️ Terdeteksi ${extra} data ganda di Riwayat:</strong> ${sample}${dups.length>2?` +${dups.length-2} kapal lain`:''}. Kontrak, sounding &amp; catatan heating akan digabung aman tanpa menghapus data penting.</div><button type="button" class="btn-mini" style="background:#b45309;color:#fff;border-color:#92400e;min-height:34px;padding:5px 12px;" onclick="dedupeShipments()">🧹 Gabungkan &amp; Rapikan</button>`;
+}
+function mergeShipRecords(primary,donor){
+  const out=JSON.parse(JSON.stringify(primary||{}));
+  out.meta=Object.assign({},out.meta||{});
+  if(!String(out.meta.ship||'').trim()&&donor.meta?.ship)out.meta.ship=donor.meta.ship;
+  if(!pK(out.meta.contract)&&pK(donor.meta?.contract))out.meta.contract=donor.meta.contract;
+  if(!pK(out.meta.shipSounding)&&pK(donor.meta?.shipSounding))out.meta.shipSounding=donor.meta.shipSounding;
+  if(!out.meta.shipToleranceLimit&&donor.meta?.shipToleranceLimit)out.meta.shipToleranceLimit=donor.meta.shipToleranceLimit;
+  if(!out.pumpSpeed&&donor.pumpSpeed)out.pumpSpeed=donor.pumpSpeed;
+  out.jetty=Object.assign({},out.jetty||{});
+  Object.entries(donor.jetty||{}).forEach(([k,v])=>{if(!String(out.jetty[k]||'').trim()&&String(v||'').trim())out.jetty[k]=v;});
+  const tSet=new Set([...normalizeTanksList(out.activeTanks),...normalizeTanksList(donor.activeTanks)]);
+  out.activeTanks=[...tSet];
+  Object.keys(donor||{}).forEach(k=>{
+    if(!/^\d+$/.test(k))return;
+    const src=donor[k];if(!src||typeof src!=='object')return;
+    out[k]=Object.assign({},out[k]||{});
+    Object.entries(src).forEach(([f,v])=>{
+      if(f==='dry1'){if(v)out[k].dry1=true;}
+      else if(!String(out[k][f]||'').trim()&&String(v||'').trim())out[k][f]=v;
+    });
+  });
+  const mergeArr=(a,b,kf)=>{
+    const res=Array.isArray(a)?[...a]:[],seen=new Set(res.map(kf));
+    (Array.isArray(b)?b:[]).forEach(item=>{const key=kf(item);if(!seen.has(key)){seen.add(key);res.push(item);}});
+    return res;
+  };
+  out.hourlyLogs=mergeArr(out.hourlyLogs,donor.hourlyLogs,x=>`${x?.time}|${x?.tankId}|${x?.s}`).sort((x,y)=>String(x?.time||'').localeCompare(String(y?.time||'')));
+  out.shiftLogs=mergeArr(out.shiftLogs,donor.shiftLogs,x=>`${x?.time}|${x?.note}`);
+  out.changeLog=mergeArr(out.changeLog,donor.changeLog,x=>`${x?.ts}|${x?.f}|${x?.b}`);
+  const dLogs=Object.values(donor.heating?.logs||[]);
+  if(dLogs.length||Object.keys(donor.heating?.base||{}).length){
+    const pLogs=Object.values(out.heating?.logs||[]);
+    const seen=new Set(pLogs.map(l=>l.id));
+    dLogs.forEach(l=>{if(!seen.has(l.id)){seen.add(l.id);pLogs.push(l);}});
+    pLogs.sort((x,y)=>String(x?.time||'').localeCompare(String(y?.time||'')));
+    const base=Object.assign({},donor.heating?.base||{},out.heating?.base||{});
+    const hTanks=[...new Set([...normalizeTanksList(out.heating?.tanks),...normalizeTanksList(donor.heating?.tanks)])].sort((x,y)=>x-y);
+    out.heating={date:out.heating?.date||donor.heating?.date||out.meta?.date||todayLocal(),target:out.heating?.target||donor.heating?.target||'',tanks:hTanks,logs:pLogs,base};
+  }
+  return out;
+}
+function dedupeShipments(){
+  const dups=findDuplicateShipGroups();
+  if(!dups.length)return toast('✔ Tidak ada data ganda di Riwayat.');
+  const extra=dups.reduce((a,g)=>a+(g.ids.length-1),0);
+  const desc=dups.map(g=>`• ${g.ship} (${g.date}): ${g.ids.length} baris → digabung jadi 1`).join('\n');
+  if(!confirm(`Gabungkan ${extra} data ganda di Riwayat?\n\n${desc}\n\nKontrak, sounding, timesheet, log pompa, Palka, dan catatan Heating dari semua baris akan dipertahankan. Cadangan Restore juga otomatis disimpan.`))return;
+  pushUndoSnapshot('Rapikan Duplikat Riwayat','full',{shipment_history:savedShipmentHistory,daily_history:savedDailyHistory,palka_data:savedPalkaData,calibration_data:{tanks:TANKS_CONFIG,anchors:CALIBRATION_ANCHORS}});
+  const updates={},removed=[];
+  dups.forEach(g=>{
+    const keepId=g.ids[0];
+    let merged=savedShipmentHistory[keepId];
+    g.ids.slice(1).forEach(did=>{
+      const donor=savedShipmentHistory[did];if(!donor)return;
+      merged=mergeShipRecords(merged,donor);
+      if(palkaByShip[did]&&palkaHasData(palkaByShip[did])&&!(palkaByShip[keepId]&&palkaHasData(palkaByShip[keepId]))){
+        const pk=Object.assign({},palkaByShip[did],{shipId:keepId});
+        palkaByShip[keepId]=pk;
+        if(db)updates[`bmhb_data/palka_archive/${keepId}`]=pk;
+      }
+      if(cloudSaveTimers[did]){clearTimeout(cloudSaveTimers[did]);delete cloudSaveTimers[did];}
+      _deletedShipIds.add(did);
+      delete savedShipmentHistory[did];
+      updates[`bmhb_data/shipment_history/${did}`]=null;
+      removed.push(did);
+      if(activeShipId===did)activeShipId=keepId;
+    });
+    merged.shipId=keepId;
+    savedShipmentHistory[keepId]=merged;
+    updates[`bmhb_data/shipment_history/${keepId}`]=merged;
+  });
+  lsS('bmhb_shipment_history_v1',savedShipmentHistory);
+  lsS('bmhb_palka_by_ship',palkaByShip);
+  if(savedShipmentHistory[activeShipId])loadShipmentDataById(activeShipId,true);
+  if(db)db.ref().update(updates,e=>setCloudBadge(e?'error':'online',e?'🔴 Gagal rapikan Cloud ('+e.code+')':'🟢 Cloud Terhubung (Live Sync)'));
+  renderShipmentHistoryTable();
+  if(typeof renderDashboard==='function')renderDashboard();
+  toast(`✅ ${removed.length} data ganda berhasil digabung & dirapikan!`);
+}
 function renderShipmentHistoryTable(){
   const tb=$('historyTableBody');if(!tb)return;const sq=($('histSearchInput')?.value||'').toLowerCase().trim();
-  const keys=Object.keys(savedShipmentHistory).sort((a,b)=>(savedShipmentHistory[b]?.meta?.date||b).localeCompare(savedShipmentHistory[a]?.meta?.date||a));
-  if(!keys.length){tb.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:16px;color:var(--muted)">Belum ada riwayat pengapalan.</td></tr>`;return;}
+  renderHistDupBanner();
+  const keys=Object.keys(savedShipmentHistory).filter(k=>savedShipmentHistory[k]&&typeof savedShipmentHistory[k]==='object').sort((a,b)=>{
+    const A=savedShipmentHistory[a],B=savedShipmentHistory[b];
+    const dc=(B.meta?.date||b).localeCompare(A.meta?.date||a);if(dc)return dc;
+    const fc=(A.finished?1:0)-(B.finished?1:0);if(fc)return fc;
+    const sc=shipScore(B)-shipScore(A);if(sc)return sc;
+    return String(B.lastSaved||'').localeCompare(String(A.lastSaved||''));
+  });
+  if(!keys.length){tb.innerHTML=`<tr class="hist-empty-row"><td colspan="10" style="text-align:center;padding:16px;color:var(--muted)">Belum ada riwayat pengapalan.</td></tr>`;return;}
   let html='';
   keys.forEach(k=>{
     const it=savedShipmentHistory[k],d=it.meta?.date||k,sn=it.meta?.ship||'Tanpa Nama Kapal';
     if(sq&&!sn.toLowerCase().includes(sq)&&!d.includes(sq))return;
     const ck=pK(it.meta?.contract)||0,jty=it.jetty?.name||JETTY_DEF(),tlist=normalizeTanksList(it.activeTanks),at=tlist.length?tlist.map(x=>`OST ${x}`).join(', '):'—';let bl=0;
-    tlist.forEach(tid=>{const to=byId[tid],td=it[tid]||{},s0=pD(td.s0),t0=pD(td.t0),s1=pD(td.s1),t1=pD(td.t1_act||td.t1);if(to&&isf(s0)&&(td.dry1||isf(s1))){const a=calculateTank(to,s0,t0||50),b=td.dry1?{weight:0}:calculateTank(to,s1,t1||50);if(a&&b)bl+=(a.weight-b.weight);}});
+    tlist.forEach(tid=>{const to=byId[tid],td=it[tid]||{},s0=pD(td.s0),t0=pD(td.t0),s1=pD(td.s1),t1=pD(td.t1_act||td.t1);if(to&&isf(s0)&&(td.dry1||isf(s1))){const a=calculateTank(to,s0,isf(t0)?t0:50),b=td.dry1?{weight:0}:calculateTank(to,s1,isf(t1)?t1:50);if(a&&b)bl+=(a.weight-b.weight);}});
     const dc=bl-ck,sf=shipFigureFor(k,it),dsf=sf-bl,dsp=bl>0?dsf/bl*100:0;
-    html+=`<tr ${k===activeShipId?'style="background:var(--teal-light);"':''}><td style="font-weight:700;">${esc(d)}</td><td style="font-weight:800;color:var(--teal-dark);">${esc(sn)}${heatTag(it,k)} ${k===activeShipId?'<span class="tag">Aktif</span>':''} ${it.finished?'<span class="tag" style="background:#dcfce7;color:#166534">✔ Selesai</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">Berjalan</span>'}</td><td><span class="tag">${esc(jty)}</span></td><td>${ck>0?fmt(ck)+' kg':'—'}</td><td style="font-weight:800;">${bl>0?fmt(bl)+' kg':'—'}</td><td style="color:${dc>=0?'var(--green)':'var(--red)'};font-weight:700;">${ck>0&&bl>0?(dc>0?'+':'')+fmt(dc)+' kg':'—'}</td><td style="font-weight:800;">${sf>0?fmt(sf)+' kg':'—'}</td><td style="color:${dsf>=0?'var(--green)':'var(--red)'};font-weight:700;">${sf>0&&bl>0?(dsf>0?'+':'')+fmt(dsf)+' kg<br><small>('+(dsp>0?'+':'')+fmt(dsp,3)+' %)</small>':'—'}</td><td><span style="font-size:11px;color:var(--muted);">${esc(at)}</span></td><td style="white-space:nowrap;"><button class="btn-mini" style="background:#086d63;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}')">🚢 Darat</button><button class="btn-mini" style="background:#0369a1;color:#fff;margin-right:4px;" onclick="loadShipmentFromHistory('${esc(k)}','ship-palka')">🛢️ Palka</button><button class="btn-mini" style="background:${it.heating?.logs?'#b45309':'#cbd5e1'};color:#fff;margin-right:4px;" onclick="openShipHeating('${esc(k)}')">🔥 Heating</button><button class="btn-mini" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;" onclick="deleteShipmentRecord('${esc(k)}')">🗑️</button></td></tr>`;
+    const hasHeat=Object.values(it.heating?.logs||[]).length>0;
+    const rowCls=[k===activeShipId?'hist-active':'',it.finished?'hist-done':''].filter(Boolean).join(' ');
+    const badges=`<div class="hist-badges">${k===activeShipId?'<span class="tag">Aktif</span>':''}${it.finished?'<span class="tag" style="background:#dcfce7;color:#166534">✔ Selesai</span>':'<span class="tag" style="background:#fef3c7;color:#92400e">Berjalan</span>'}</div>`;
+    html+=`<tr class="${rowCls}"><td class="hist-col-date" data-label="Tanggal" style="font-weight:700;">${esc(d)}</td><td class="hist-col-ship" data-label="Nama Kapal"><div class="hist-ship-name">${esc(sn)}</div>${badges}${heatTag(it,k)}</td><td class="hist-col-jetty" data-label="Dermaga"><span class="tag">${esc(jty)}</span></td><td class="hist-col-contract" data-label="Kontrak (Kg)">${ck>0?fmt(ck)+' kg':'—'}</td><td class="hist-col-bl" data-label="Realisasi B/L (Kg)" style="font-weight:800;">${bl>0?fmt(bl)+' kg':'—'}</td><td class="hist-col-diffip" data-label="Diff vs IP (Kg)" style="color:${ck>0&&bl>0?(dc>=0?'var(--green)':'var(--red)'):'inherit'};font-weight:700;">${ck>0&&bl>0?(dc>0?'+':'')+fmt(dc)+' kg':'—'}</td><td class="hist-col-sf" data-label="Total SF (Kg)" style="font-weight:800;">${sf>0?fmt(sf)+' kg':'—'}</td><td class="hist-col-diffsf" data-label="Diff SF vs B/L" style="color:${sf>0&&bl>0?(dsf>=0?'var(--green)':'var(--red)'):'inherit'};font-weight:700;">${sf>0&&bl>0?(dsf>0?'+':'')+fmt(dsf)+' kg<br><small>('+(dsp>0?'+':'')+fmt(dsp,3)+' %)</small>':'—'}</td><td class="hist-col-tanks" data-label="Tangki Muat"><span style="font-size:11.5px;color:var(--muted);font-weight:600;">${esc(at)}</span></td><td class="hist-col-actions" data-label="Aksi"><div class="hist-actions-cell"><button class="btn-mini" style="background:#086d63;color:#fff;" onclick="loadShipmentFromHistory('${esc(k)}')">🚢 Darat</button><button class="btn-mini" style="background:#0369a1;color:#fff;" onclick="loadShipmentFromHistory('${esc(k)}','ship-palka')">🛢️ Palka</button><button class="btn-mini" style="background:${hasHeat?'#b45309':'#64748b'};color:#fff;" onclick="openShipHeating('${esc(k)}')">🔥 Heating</button><button class="btn-mini" style="background:#fee2e2;color:#991b1b;border-color:#fca5a5;" onclick="deleteShipmentRecord('${esc(k)}')" title="Hapus">🗑️</button></div></td></tr>`;
   });
-  tb.innerHTML=html||`<tr><td colspan="10" style="text-align:center;padding:16px;color:var(--muted)">Tidak ditemukan kapal.</td></tr>`;
+  tb.innerHTML=html||`<tr class="hist-empty-row"><td colspan="10" style="text-align:center;padding:16px;color:var(--muted)">Tidak ditemukan kapal.</td></tr>`;
 }
 /* Aksi Riwayat: buka menu Heating untuk kapal tersebut */
 function openShipHeating(k){
@@ -1853,6 +2071,7 @@ function deleteShipmentRecord(k){
   const it=savedShipmentHistory[k];if(!it||!confirm(`Hapus riwayat pengapalan "${it.meta?.ship||k}"? (Cadangan Restore tetap disimpan)`))return;
   pushUndoSnapshot(`Hapus Kapal ${it.meta?.ship||k}`,'shipment',{shipId:k,data:it});
   if(cloudSaveTimers[k]){clearTimeout(cloudSaveTimers[k]);delete cloudSaveTimers[k];}
+  _deletedShipIds.add(k);
   delete savedShipmentHistory[k];lsS('bmhb_shipment_history_v1',savedShipmentHistory);
   if(db)db.ref(`bmhb_data/shipment_history/${k}`).remove();
   if(activeShipId===k){activeShipId=genShipId();loadShipmentDataById(activeShipId,true);}
@@ -2828,8 +3047,10 @@ $('reset').addEventListener('click',()=>{
   $('date').value=td;$('ship').value='';$('contract').value='';$('shipSounding').value='';$('pumpSpeed').value=SETTINGS.pumpDef;$('shipToleranceLimit').value=SETTINGS.tolDef;
   qa('.jetty-grid input').forEach(i=>i.value='');qa('.tank-stage input').forEach(i=>{if(i.type==='checkbox')i.checked=false;else{i.disabled=false;i.value=(i.dataset.k==='t1')?'45.0':'';}});
   if($('hrSnd'))$('hrSnd').value='';if($('hrTemp'))$('hrTemp').value='';if($('hrNote'))$('hrNote').value='';
-  saved={shipId:activeShipId,hourlyLogs:[],shiftLogs:[],meta:{date:td,ship:'',contract:'',shipSounding:'',shipToleranceLimit:SETTINGS.tolDef},activeTanks:[...activeShipTanks],pumpSpeed:SETTINGS.pumpDef,jetty:{name:$('jtyName').value}};
-  isRestoring=false;saveMeta(true);updateTimesAndRecalc();renderShipmentHistoryTable();
+  saved={shipId:activeShipId,hourlyLogs:[],shiftLogs:[],changeLog:[],meta:{date:td,ship:'',contract:'',shipSounding:'',shipToleranceLimit:SETTINGS.tolDef},activeTanks:[...activeShipTanks],pumpSpeed:SETTINGS.pumpDef,jetty:{name:$('jtyName').value}};
+  lsS('bmhb_active_shipment_id',activeShipId);lsS('bmhb_active_shipment_data',saved);
+  $('activeShipIdLabel').textContent=activeShipId;$('autoSaveTime').textContent='Draft kosong';
+  isRestoring=false;updateTimesAndRecalc();renderShipmentHistoryTable();
 });
 $('csvDaily').addEventListener('click',()=>{
   recalcDaily(false);const ds=$('dailyDate').value||todayLocal();
@@ -3151,31 +3372,35 @@ function fillHeatStock(){
 }
 function heatShipment(){
   const h=savedHeating,name=(h.ship||'').trim();if(!name)return null;
-  saveMeta();
-  const same=x=>x&&!x.finished&&(x.meta?.ship||'').trim().toLowerCase()===name.toLowerCase();
-  let k=same(savedShipmentHistory[activeShipId])?activeShipId:Object.keys(savedShipmentHistory).find(i=>same(savedShipmentHistory[i]));
+  const nName=_normShip(name);
+  const same=x=>x&&!x.finished&&_normShip(x.meta?.ship)===nName;
+  const cands=Object.keys(savedShipmentHistory).filter(i=>same(savedShipmentHistory[i])).sort((a,b)=>shipScore(savedShipmentHistory[b])-shipScore(savedShipmentHistory[a]));
+  let k=cands[0]||(same(savedShipmentHistory[activeShipId])?activeShipId:null);
+  if(k===activeShipId)saveMeta();
   /* catatan milik pelayaran yang sudah selesai tidak disalin ke pelayaran baru */
-  const done=Object.entries(savedShipmentHistory).filter(([,x])=>x.finished&&(x.meta?.ship||'').trim().toLowerCase()===name.toLowerCase()),
-    used=new Set(done.flatMap(([,x])=>Object.values(x.heating?.logs||[]).map(l=>l.id))),logs=h.logs.filter(l=>!used.has(l.id)&&(!l.ship||normName(l.ship)===name.toLowerCase()));
-  if(!k&&h.logs.length&&!logs.length)return done[done.length-1][0];
-  if(!k)k=!$('ship').value.trim()?activeShipId:'ship_'+Date.now();
+  const done=Object.entries(savedShipmentHistory).filter(([,x])=>x&&x.finished&&_normShip(x.meta?.ship)===nName),
+    used=new Set(done.flatMap(([,x])=>Object.values(x.heating?.logs||[]).map(l=>l.id))),
+    logs=h.logs.filter(l=>!used.has(l.id)&&(!l.ship||_normShip(l.ship)===nName));
+  if(!k&&h.logs.length&&!logs.length)return done.length?done[done.length-1][0]:null;
+  if(!k)k=(!$('ship').value.trim()&&!savedShipmentHistory[activeShipId])?activeShipId:genShipId();
+  _deletedShipIds.delete(k);
   const r=savedShipmentHistory[k]||(savedShipmentHistory[k]={shipId:k,hourlyLogs:[],meta:{date:h.date,ship:name,contract:'',shipSounding:'',shipToleranceLimit:SETTINGS.tolDef},activeTanks:h.tanks.length?[...h.tanks]:[1],pumpSpeed:SETTINGS.pumpDef,jetty:{name:JETTY_DEF()}});
   r.meta=r.meta||{};if(!r.meta.ship)r.meta.ship=name;
   r.heating=JSON.parse(JSON.stringify({base:h.base,date:h.date,target:h.target,tanks:h.tanks,logs}));
   lsS('bmhb_shipment_history_v1',savedShipmentHistory);if(db)db.ref(`bmhb_data/shipment_history/${k}`).set(r);
-  if(k===activeShipId)loadShipmentDataById(k,true);
+  if(k===activeShipId){saved.heating=r.heating;lsS('bmhb_active_shipment_data',saved);}
   renderShipmentHistoryTable();return k;
 }
 function heatRemoveFromHistory(id){
   Object.entries(savedShipmentHistory).forEach(([k,r])=>{const L=Object.values(r.heating?.logs||[]);if(!L.some(l=>l.id===id))return;
-    r.heating.logs=L.filter(l=>l.id!==id);if(db)db.ref(`bmhb_data/shipment_history/${k}`).set(r);});
+    r.heating.logs=L.filter(l=>l.id!==id);if(k===activeShipId){saved.heating=r.heating;lsS('bmhb_active_shipment_data',saved);}if(db)db.ref(`bmhb_data/shipment_history/${k}`).set(r);});
   lsS('bmhb_shipment_history_v1',savedShipmentHistory);renderShipmentHistoryTable();
 }
 function heatToShipment(){const k=heatShipment();if(!k)return alert('Isi Nama Kapal di Heating dulu.');loadShipmentFromHistory(k,'sounding');}
 function heatTag(it,k){
   const g=it.heating,logs=g&&g.logs?Object.values(g.logs):[];if(!logs.length)return'';
   const last=logs[logs.length-1];
-  return `<div class="heat-tag">🔥 Heating ${logs.length}×<br>${esc(Object.entries(last.temps||{}).map(([t,v])=>'OST '+t.slice(1)+': '+fmt(bulat(v),0)+'°C').join(', '))}<br>${esc(formatDT(last.time,'short'))}<br><button type="button" class="heat-del" onclick="removeShipHeating('${esc(k)}')">Hapus heating</button></div>`;
+  return `<div class="heat-tag"><strong>🔥 Heating ${logs.length}×</strong> · ${esc(Object.entries(last.temps||{}).map(([t,v])=>'OST '+t.slice(1)+': '+fmt(bulat(v),0)+'°C').join(', '))}<br>${esc(formatDT(last.time,'short'))} · <button type="button" class="heat-del" onclick="removeShipHeating('${esc(k)}')">Hapus heating</button></div>`;
 }
 function renderHeating(){
   const h=savedHeating,T=h.tanks.map(id=>byId[id]).filter(Boolean),kept={};
@@ -3593,9 +3818,10 @@ const normName=n=>String(n||'').replace(/\s+/g,' ').trim().toLowerCase();
 function autoFillShip(){
   if(saved.locked||saved.finished||$('jtyDisconnect').value)return;
   const sh=$('ship'),H=savedHeating,auto=saved.autoJam||(saved.autoJam={});let changed=false;
-  if(!sh.value&&!('ship' in auto)&&H.ship&&(H.logs.length||H.tanks.length)&&!Object.values(savedShipmentHistory).some(x=>x.finished&&normName(x.meta?.ship)===normName(H.ship))){sh.value=auto.ship=H.ship;changed=true;}
+  const heatShipExists=H.ship&&Object.entries(savedShipmentHistory).some(([id,x])=>id!==activeShipId&&x&&normName(x.meta?.ship)===normName(H.ship));
+  if(!sh.value&&!('ship' in auto)&&H.ship&&(H.logs.length||H.tanks.length)&&!heatShipExists){sh.value=auto.ship=H.ship;changed=true;}
   if(applyHeatTanks())changed=true;
-  if(!sh.value.trim()){if(changed){saveMeta();updateTimesAndRecalc();}return;}
+  if(!sh.value.trim()){if(changed){updateTimesAndRecalc();}return;}
   const date=$('date').value||todayLocal(),same=normName(H.ship)===normName(sh.value),src=same?H:(saved.heating||{});
   const logs=Object.values(src.logs||[]).filter(l=>String(l.time).slice(0,10)<=date).sort((a,b)=>a.time.localeCompare(b.time));
   activeShipTanks.forEach(id=>{
@@ -3752,7 +3978,7 @@ function renderSettings(){
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
   <div class="panel-card"><h3 class="set-h">🔐 Keamanan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button></div>
   <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML(false)">⬇️ Download HTML (Komputer)</button><button type="button" class="btn share" onclick="downloadDesktopHTML(true)">📤 Kirim HTML (WA/Drive)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
-  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v26.0</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
+  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v26.1</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
   <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
 }
 async function downloadDesktopHTML(shareOnly=false){
