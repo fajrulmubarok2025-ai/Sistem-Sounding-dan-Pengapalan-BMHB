@@ -443,6 +443,138 @@ body.typing .float-bar,body.typing #bottomNav{display:none!important}
 .heat-base-empty{grid-column:1/-1;background:var(--surface-alt);border:1.5px dashed var(--line);border-radius:10px;padding:12px 14px;font-size:12.5px;color:var(--muted);line-height:1.5}
 .heat-tag{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap;margin:3px 0}.heat-del{border:0;background:none;padding:6px 0;color:var(--red);font-size:11px;font-weight:700;text-decoration:underline;cursor:pointer}
 </style>
+<style id="desktop-polish">
+/* === v25.8: Optimasi Tata Letak Desktop & Laptop (mobile/APK < 900px tidak terpengaruh) === */
+@media(min-width:900px){
+  html.mode-desktop{scrollbar-gutter:stable;}
+  html.mode-desktop ::-webkit-scrollbar{width:9px;height:9px;}
+  html.mode-desktop ::-webkit-scrollbar-track{background:transparent;}
+  html.mode-desktop ::-webkit-scrollbar-thumb{background:rgba(15,61,66,.26);border-radius:999px;border:2px solid transparent;background-clip:content-box;}
+  html.mode-desktop ::-webkit-scrollbar-thumb:hover{background:rgba(15,61,66,.46);border:2px solid transparent;background-clip:content-box;}
+  body.dark-mode::-webkit-scrollbar-thumb,
+  html.mode-desktop body.dark-mode ::-webkit-scrollbar-thumb{background:rgba(157,242,228,.24);border:2px solid transparent;background-clip:content-box;}
+  html.mode-desktop body.dark-mode ::-webkit-scrollbar-thumb:hover{background:rgba(157,242,228,.42);border:2px solid transparent;background-clip:content-box;}
+
+  /* Header ringkas & proporsional di laptop */
+  html.mode-desktop header.top{padding:8px clamp(16px,2vw,32px);box-shadow:0 3px 16px rgba(0,0,0,.18);}
+  html.mode-desktop .top-inner{max-width:1680px;gap:8px 14px;align-items:center;}
+  html.mode-desktop .top-co{font-size:18px;letter-spacing:.35px;line-height:1.15;}
+  html.mode-desktop .top h1{font-size:11.5px;margin:1px 0 0;letter-spacing:.9px;opacity:.92;}
+  html.mode-desktop .top p{font-size:10px;line-height:1.1;}
+  html.mode-desktop .nav-tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:3px;padding:3px;border-radius:10px;}
+  html.mode-desktop .nav-tabs::-webkit-scrollbar{display:none;}
+  html.mode-desktop .tab-btn{white-space:nowrap;flex:0 0 auto;padding:7px 11px;font-size:12px;border-radius:7px;}
+  html.mode-desktop .dark-toggle,
+  html.mode-desktop .gear-btn{height:36px;min-width:36px;padding:0 11px;font-size:12px;font-weight:700;border-radius:9px;white-space:nowrap;}
+  html.mode-desktop .dark-toggle:hover,
+  html.mode-desktop .gear-btn:hover{background:rgba(255,255,255,.22);}
+
+  /* Kontainer nyaman dibaca di layar lebar (tidak melar sampai 2400px) */
+  html.mode-desktop .wrap{max-width:1520px;margin:16px auto;padding:0 clamp(16px,2vw,30px) 72px;}
+  html.mode-desktop .wrap:has(#tab-daily.active),
+  html.mode-desktop .wrap:has(#tab-stock.active),
+  html.mode-desktop .wrap:has(#tab-ship-palka.active),
+  html.mode-desktop .wrap:has(#tab-editor.active),
+  html.mode-desktop .wrap:has(#tab-history.active){max-width:1760px;}
+  html.mode-desktop .wrap:has(#tab-settings.active){max-width:1180px;}
+
+  /* Ruang napas kartu, form & status bar */
+  html.mode-desktop .save-status-bar{padding:8px 16px;border-radius:11px;margin-bottom:12px;}
+  html.mode-desktop .panel-card{padding:18px 20px;border-radius:14px;margin-bottom:16px;}
+  html.mode-desktop .tank{padding:18px;border-radius:14px;}
+  html.mode-desktop .field label{font-size:10.5px;letter-spacing:.35px;}
+  html.mode-desktop .field input,
+  html.mode-desktop .field select{padding:9px 11px;font-size:13px;border-radius:9px;}
+  html.mode-desktop .tab-content button:focus-visible,
+  html.mode-desktop header.top button:focus-visible,
+  html.mode-desktop input:focus-visible,
+  html.mode-desktop select:focus-visible{outline:2px solid var(--teal);outline-offset:2px;}
+
+  /* Dashboard: sidebar sticky, anti-overflow, banner lebih ringkas agar KPI tampil di atas lipatan */
+  html.mode-desktop .ds-banner{min-height:124px;border-radius:16px;margin-bottom:16px;}
+  html.mode-desktop .ds-banner-in{padding:14px 22px;}
+  html.mode-desktop .ds-layout{grid-template-columns:216px minmax(0,1fr);gap:16px;align-items:start;}
+  html.mode-desktop .ds-side{position:sticky;top:96px;padding:12px;gap:4px;border-radius:14px;box-shadow:var(--shadow);}
+  html.mode-desktop .ds-menu{padding:10px 13px;border-radius:9px;font-size:13px;transition:background .15s,color .15s,transform .12s;}
+  html.mode-desktop .ds-menu:hover{transform:translateX(2px);}
+  html.mode-desktop .ds-kpi,
+  html.mode-desktop .ds-act{transition:transform .16s ease,box-shadow .16s ease;}
+  html.mode-desktop .ds-act:hover,
+  html.mode-desktop .ds-kpi:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.16);}
+  html.mode-desktop .ds-card{padding:16px 18px;}
+  html.mode-desktop .ds-row{gap:16px;margin-bottom:16px;}
+  html.mode-desktop body.dark-mode .ds-top{background:rgba(15,27,29,.88);color:#e5f2f0;border:1px solid rgba(157,242,228,.22);}
+
+  /* Tabel data desktop: header sticky + highlight baris saat hover */
+  html.mode-desktop .daily-table-box{max-height:72vh;overflow:auto;border-radius:10px;}
+  html.mode-desktop .daily-table thead th,
+  html.mode-desktop .stock-table thead th,
+  html.mode-desktop .palka-table thead th,
+  html.mode-desktop .hist-table thead th,
+  html.mode-desktop .hourly-table thead th,
+  html.mode-desktop .stoper-table thead th,
+  html.mode-desktop .calib-table thead th{position:sticky;top:0;z-index:2;background:var(--surface-alt);box-shadow:inset 0 -1px 0 var(--line);}
+  html.mode-desktop .daily-table tbody tr:hover td,
+  html.mode-desktop .stock-table tbody tr:hover td,
+  html.mode-desktop .palka-table tbody tr:hover td,
+  html.mode-desktop .hist-table tbody tr:hover td,
+  html.mode-desktop .hourly-table tbody tr:hover td,
+  html.mode-desktop .stoper-table tbody tr:hover td,
+  html.mode-desktop .calib-table tbody tr:hover td,
+  html.mode-desktop .ds-table tbody tr:hover td{background:rgba(13,148,136,.06);}
+  html.mode-desktop body.dark-mode .daily-table tbody tr:hover td,
+  html.mode-desktop body.dark-mode .stock-table tbody tr:hover td,
+  html.mode-desktop body.dark-mode .palka-table tbody tr:hover td,
+  html.mode-desktop body.dark-mode .hist-table tbody tr:hover td,
+  html.mode-desktop body.dark-mode .calib-table tbody tr:hover td,
+  html.mode-desktop body.dark-mode .ds-table tbody tr:hover td{background:rgba(157,242,228,.07);}
+
+  /* Floating action bar & modal desktop */
+  html.mode-desktop .float-bar{backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:8px 10px;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.22);bottom:16px;}
+  html.mode-desktop .float-bar button{padding:11px 18px;font-size:13px;transition:transform .12s,filter .12s;}
+  html.mode-desktop .float-bar button:hover{transform:translateY(-1px);filter:brightness(1.06);}
+  html.mode-desktop .modal-box{max-height:90vh;border-radius:16px;}
+}
+
+/* Laptop kecil / split-screen (900px–1180px): hindari kolom berdesakan */
+@media(min-width:900px) and (max-width:1180px){
+  html.mode-desktop .meta-panel,
+  html.mode-desktop .jetty-grid,
+  html.mode-desktop .editor-meta-grid{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html.mode-desktop .daily-summary-cards{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html.mode-desktop .recap-grid-ship{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html.mode-desktop .ds-layout{grid-template-columns:196px minmax(0,1fr);gap:12px;}
+  html.mode-desktop .ds-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}
+  html.mode-desktop .ds-actions{grid-template-columns:repeat(3,minmax(0,1fr));}
+  html.mode-desktop .ds-row{grid-template-columns:1fr;}
+}
+
+/* Layar laptop lebar & desktop (>=1400px): header satu baris super hemat ruang vertikal */
+@media(min-width:1400px){
+  html.mode-desktop header.top{padding:8px clamp(20px,2vw,36px);}
+  html.mode-desktop .top-inner{flex-wrap:nowrap;gap:14px;}
+  html.mode-desktop .top-inner>div:first-child{flex:0 0 auto;}
+  html.mode-desktop .top-co{font-size:17px;}
+  html.mode-desktop .top h1{font-size:10.5px;}
+  html.mode-desktop .nav-tabs{order:1;flex:0 1 auto;margin:0 auto;max-width:100%;}
+  html.mode-desktop .tab-btn{padding:7px 10px;font-size:11.5px;}
+  html.mode-desktop .gear-btn{order:2;}
+  html.mode-desktop #darkModeBtn{order:3;}
+  html.mode-desktop .ds-side{top:72px;}
+}
+
+/* Monitor besar (>=1640px): 3 kolom kartu tangki di Pengapalan agar lebih efisien */
+@media(min-width:1640px){
+  html.mode-desktop .wrap:has(#tab-sounding.active){max-width:1760px;}
+  html.mode-desktop #tanksTarget.grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;}
+}
+
+@media print{
+  html.mode-desktop .ds-side{position:static;box-shadow:none;}
+  html.mode-desktop .daily-table-box{max-height:none;overflow:visible;}
+  html.mode-desktop thead th{position:static;box-shadow:none;}
+}
+</style>
 </head>
 <body>
 <header class="top"><div class="top-inner">
@@ -3413,7 +3545,7 @@ function renderSettings(){
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
   <div class="panel-card"><h3 class="set-h">🔐 Keamanan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button></div>
   <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML(false)">⬇️ Download HTML (Komputer)</button><button type="button" class="btn share" onclick="downloadDesktopHTML(true)">📤 Kirim HTML (WA/Drive)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
-  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.7</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
+  <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v25.8</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
   <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
 }
 async function downloadDesktopHTML(shareOnly=false){

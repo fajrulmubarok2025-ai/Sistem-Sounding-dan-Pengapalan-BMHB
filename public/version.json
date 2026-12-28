@@ -1,7 +1,7 @@
 {
   "version": "1.0.0",
-  "appVersion": "v25.7",
+  "appVersion": "v25.8",
   "versionCode": 100,
   "updatedAt": "2026-12-28",
-  "notes": "Update v25.7: modal in-app untuk ubah nama tampilan (tanpa prompt), Cek Pembaruan langsung membaca GitHub Releases terbaru beserta tautan unduh APK, dan seluruh export/share file & PNG berjalan lewat bridge native Android."
+  "notes": "Update v25.8: optimasi tata letak desktop & laptop (header satu baris di layar lebar, sidebar Dashboard sticky, kontainer proporsional, header tabel sticky + highlight hover, scrollbar tipis, dan transisi grid adaptif)."
 }
