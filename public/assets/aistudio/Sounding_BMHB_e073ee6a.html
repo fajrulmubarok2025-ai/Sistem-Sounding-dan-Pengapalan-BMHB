@@ -646,14 +646,13 @@ body.dark-mode .backup-warn-bar{background:rgba(45,212,191,.10);border-color:rgb
       <button class="tab-btn" data-tab="history" onclick="setTab('history')">Riwayat Pengapalan</button>
       <button class="tab-btn" data-tab="editor" onclick="setTab('editor')">Editor Kalibrasi</button>
     </div>
-    <button type="button" class="dark-toggle" id="viewerModeBtn" onclick="toggleViewerMode()" title="Mode Pimpinan (Hanya Lihat)">👁️ Pimpinan</button>
     <button type="button" class="dark-toggle gear-btn" data-tab="settings" onclick="setTab('settings')" aria-label="Pengaturan" title="Pengaturan">⚙️</button>
     <button type="button" class="dark-toggle" id="darkModeBtn" onclick="toggleDarkMode()">🌙 Mode Malam</button>
   </div>
 </div></header>
 
 <div id="viewerBanner" class="viewer-banner" style="display:none;">
-  <span>👁️ <strong>Mode Pimpinan (Lihat Saja)</strong> — Data dilindungi dari perubahan tidak sengaja. Laporan &amp; ekspor tetap aktif.</span>
+  <span>👁️ <strong>Mode Lihat Saja</strong> — Data dilindungi dari perubahan tidak sengaja. Laporan &amp; ekspor tetap aktif.</span>
   <button type="button" class="btn-mini" onclick="toggleViewerMode(false)">Keluar Mode</button>
 </div>
 
@@ -1545,12 +1544,12 @@ function resolveConfirmModal(val){
 const VIEWER_KEY='bmhb_viewer_mode';
 let _dirtyTabs=new Set(),_dsLineDays=7;
 function isViewerMode(){return lsG(VIEWER_KEY,false)===true;}
-function viewerBlock(){toast('👁️ Mode Pimpinan aktif (hanya lihat). Matikan mode untuk mengubah data.',3800,{type:'warn'});return true;}
+function viewerBlock(){toast('👁️ Mode Lihat Saja aktif. Matikan mode untuk mengubah data.',3800,{type:'warn'});return true;}
 function applyViewerMode(){
   const on=isViewerMode();
   document.body.classList.toggle('viewer-mode',on);
   const b=$('viewerBanner');if(b)b.style.display=on?'flex':'none';
-  const btn=$('viewerModeBtn');if(btn){btn.textContent=on?'👁️ Pimpinan ON':'👁️ Pimpinan';btn.classList.toggle('active-viewer',on);}
+  const btn=$('viewerModeBtn');if(btn){btn.textContent=on?'👁️ Lihat ON':'👁️ Lihat';btn.classList.toggle('active-viewer',on);}
   qa('#tab-sounding input,#tab-sounding select,#tab-daily input,#tab-daily select,#tab-daily textarea,#tab-ship-palka input,#tab-ship-palka select').forEach(el=>{
     if(el.id==='perfMonth'||el.id==='histSearchInput')return;
     if(on){if(!el.dataset.vwDis){el.dataset.vwDis=el.disabled?'1':'0';}el.disabled=true;}
@@ -1561,7 +1560,7 @@ function toggleViewerMode(force){
   const next=typeof force==='boolean'?force:!isViewerMode();
   lsS(VIEWER_KEY,next);applyViewerMode();
   if(q('#tab-settings.active')&&typeof renderSettings==='function')renderSettings();
-  toast(next?'👁️ Mode Pimpinan aktif — hanya lihat & ekspor laporan.':'✏️ Mode Editor aktif — perubahan data diizinkan.',3500,{type:next?'warn':'ok'});
+  toast(next?'👁️ Mode Lihat Saja aktif — hanya lihat & ekspor laporan.':'✏️ Mode Editor aktif — perubahan data diizinkan.',3500,{type:next?'warn':'ok'});
 }
 function markTabDirty(name){_dirtyTabs.add(name);}
 function setTab(name){
@@ -3753,19 +3752,8 @@ function generateHeatingImage(){
   const EV=T.map(t=>({t,e:heatEval(t.id)})).filter(x=>x.e);
   const cardH=n===1?156:194;
   const evH=EV.length?22+EV.reduce((a,x)=>a+(n===1?36:32)+x.e.flags.length*18+8,0):0;
-  // Siapkan seri grafik tren suhu (baseline + seluruh cek per tangki)
-  const chartColors=['#0d9488','#d97706','#2563eb','#dc2626'];
-  const chartSeries=T.map((t,idx)=>{
-    const pts=[];const b=heatBase(t.id);
-    if(b&&isf(b.ms)&&isf(b.temp))pts.push({ms:b.ms,t:b.temp,lbl:formatDT(b.time,'short')});
-    rows.forEach(r=>{const c=r.cells[t.id];if(c&&isf(c.temp)){const ms=new Date(r.log.time).getTime();if(isf(ms))pts.push({ms,t:c.temp,lbl:formatDT(r.log.time,'short')});}});
-    pts.sort((a,b2)=>a.ms-b2.ms);
-    return{t,col:chartColors[idx%chartColors.length],pts};
-  }).filter(s=>s.pts.length>0);
-  const showChart=chartSeries.some(s=>s.pts.length>=2);
-  const chartH=showChart?(22+174+16):0;
-  const tblH=all?(24+30+shown.length*rowH+12):(lastNote?34:6);
-  const hh=80+14+56+18+20+cardH+16+evH+chartH+tblH+30;
+  const tblH=all?(10+30+shown.length*rowH+1):(lastNote?24:0);
+  const hh=80+14+56+18+10+cardH+16+evH+tblH+30;
   const canvas=$('shareCanvas'),ctx=canvas.getContext('2d',{alpha:false});setHD(canvas,ctx,w,hh);ctx.textAlign='left';
   ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,hh);
   // Header ringkas & tegas
@@ -3882,48 +3870,6 @@ function generateHeatingImage(){
       cy+=bh+8;
     });
     cy+=12;
-  }
-  // Grafik Tren Suhu Pemanasan
-  if(showChart){
-    cTxt(ctx,'TREN SUHU PEMANASAN (°C)',mx,cy,'#0f3a36','bold 11px');cy+=10;
-    const ch=174;cBox(ctx,mx,cy,cwFull,ch,10,'#fff','#d4e2df',1);
-    const padL=48,padR=24,padT=28,padB=28,gx=mx+padL,gy=cy+padT,gw=cwFull-padL-padR,gh=ch-padT-padB;
-    const allPts=chartSeries.flatMap(s=>s.pts);
-    let minT=Math.min(...allPts.map(p=>p.t)),maxT=Math.max(...allPts.map(p=>p.t));
-    if(isf(tg)){minT=Math.min(minT,tg-1);maxT=Math.max(maxT,tg+1);}
-    minT=Math.floor(minT-1);maxT=Math.ceil(maxT+1);if(maxT<=minT)maxT=minT+5;
-    const minMs=Math.min(...allPts.map(p=>p.ms)),maxMs=Math.max(...allPts.map(p=>p.ms));
-    const X=ms=>maxMs>minMs?gx+((ms-minMs)/(maxMs-minMs))*gw:gx+gw/2;
-    const Y=v=>gy+gh-((v-minT)/(maxT-minT))*gh;
-    for(let i=0;i<=4;i++){
-      const v=minT+(maxT-minT)*(i/4),yy=Y(v);
-      ctx.strokeStyle='#e8f0ee';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(gx,yy);ctx.lineTo(gx+gw,yy);ctx.stroke();
-      cTxt(ctx,`${Math.round(v)}°`,gx-8,yy+4,'#64748b','bold 10px','right');
-    }
-    if(isf(tg)){
-      const ty=Y(tg);
-      ctx.save();ctx.setLineDash([6,4]);ctx.strokeStyle='#dc2626';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(gx,ty);ctx.lineTo(gx+gw,ty);ctx.stroke();ctx.restore();
-      cTxt(ctx,`Target ${fmt(tg,1)}°C`,gx+gw-4,Math.max(gy+10,ty-5),'#dc2626','bold 9.5px','right');
-    }
-    let lx=mx+cwFull-18;
-    [...chartSeries].reverse().forEach(s=>{
-      cTxt(ctx,`OST ${s.t.id}`,lx,cy+17,'#334155','bold 10px','right');
-      lx-=46;cBox(ctx,lx,cy+11,10,4,2,s.col);lx-=12;
-    });
-    chartSeries.forEach(s=>{
-      ctx.strokeStyle=s.col;ctx.lineWidth=2.4;ctx.beginPath();
-      s.pts.forEach((p,idx)=>{if(idx===0)ctx.moveTo(X(p.ms),Y(p.t));else ctx.lineTo(X(p.ms),Y(p.t));});
-      ctx.stroke();
-      s.pts.forEach((p,idx)=>{
-        ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(X(p.ms),Y(p.t),3.6,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(X(p.ms),Y(p.t),1.5,0,Math.PI*2);ctx.fill();
-        if(chartSeries.length===1&&(idx===0||idx===s.pts.length-1||s.pts.length<=6))cTxt(ctx,`${fmt(p.t,0)}°`,X(p.ms),Math.max(gy+10,Y(p.t)-8),'#11282c','bold 9.5px','center');
-      });
-    });
-    const firstP=allPts.reduce((a,b)=>a.ms<b.ms?a:b),lastP=allPts.reduce((a,b)=>a.ms>b.ms?a:b);
-    cTxt(ctx,firstP.lbl,gx,cy+ch-9,'#64748b','bold 9.5px','left');
-    if(maxMs>minMs)cTxt(ctx,lastP.lbl,gx+gw,cy+ch-9,'#64748b','bold 9.5px','right');
-    cy+=ch+16;
   }
   // Tabel Riwayat Pengecekan
   if(all){
@@ -4453,7 +4399,7 @@ function renderSettings(){
     <div class="field col-full"><label>Nama perusahaan (tampil di atas nama stasiun)</label><input id="setCompany" value="${esc(SETTINGS.company)}"></div><div class="field col-full"><label>Nama stasiun / lokasi (header, laporan, footer)</label><input id="setBrand" value="${esc(brandName())}"></div>
     <div class="field col-full"><label>Subjudul header</label><input data-lbl="sub" value="${esc(L.sub||'')}" placeholder="CPO & PKO"></div>${tabInputs}</div>
     <button class="btn" onclick="saveLabels()">Terapkan Nama</button> <button class="btn secondary" onclick="resetLabels()">Bawaan</button></div>
-  <div class="panel-card"><h3 class="set-h">🔐 Keamanan &amp; Mode Pimpinan</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button> <button class="btn secondary" onclick="toggleViewerMode()">${isViewerMode()?'✏️ Matikan Mode Pimpinan':'👁️ Aktifkan Mode Pimpinan (Read-Only)'}</button></div><p class="set-p" style="margin-top:8px;">Mode Pimpinan bersifat lokal di perangkat ini — ideal untuk pimpinan memantau &amp; mengunduh laporan tanpa risiko mengubah data.</p></div>
+  <div class="panel-card"><h3 class="set-h">🔐 Keamanan &amp; Mode Lihat Saja</h3><div class="meta-panel"><div class="field"><label>Password Editor/Pengaturan baru</label><input id="setPass" type="password" autocomplete="new-password" placeholder="min. 4 karakter"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="savePass()">Ganti Password</button> <button class="btn secondary" onclick="lockEditor()">🔒 Kunci Sekarang</button> <button class="btn secondary" onclick="toggleViewerMode()">${isViewerMode()?'✏️ Matikan Mode Lihat Saja':'👁️ Aktifkan Mode Lihat Saja (Read-Only)'}</button></div><p class="set-p" style="margin-top:8px;">Mode Lihat Saja bersifat lokal di perangkat ini — ideal untuk memantau &amp; mengunduh laporan tanpa risiko mengubah data.</p></div>
   <div class="panel-card"><h3 class="set-h">💻 Buka di Komputer (Download HTML)</h3><p class="set-p">Unduh satu file HTML mandiri yang bisa langsung dibuka di browser komputer (Chrome/Edge/Firefox) tanpa server. Tampilan desktop otomatis aktif saat layar &ge; 900px. Untuk membawa data offline dari HP ke komputer, unduh juga <strong>Backup Full JSON</strong>.</p><p class="set-p" style="color:${backupStatusInfo().needWarn?'#b45309':'var(--green)'};font-weight:700;">💾 ${esc(backupStatusInfo().label)}</p><p class="set-p" id="storageQuotaTxt" style="font-size:12px;">Penyimpanan lokal + IndexedDB siap.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn" onclick="downloadDesktopHTML(false)">⬇️ Download HTML (Komputer)</button><button type="button" class="btn share" onclick="downloadDesktopHTML(true)">📤 Kirim HTML (WA/Drive)</button><button type="button" class="btn secondary" onclick="exportFullBackupJSON()">💾 Backup Full JSON</button></div></div>
   <div class="panel-card"><h3 class="set-h">🔄 Versi &amp; Pembaruan Aplikasi</h3><p class="set-p">Versi aplikasi: <strong id="appVerTxt">v26.3</strong> · ID Paket Android: <code>id.bmhb.sounding</code>. Saat update APK dari GitHub Releases, pasang langsung menimpa versi lama (<strong>tanpa uninstall</strong>) agar data lokal tetap aman.</p><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button type="button" class="btn secondary" onclick="checkAppUpdate()">🔍 Cek Pembaruan</button><span id="updateStatusTxt" style="font-size:12px;color:var(--muted)"></span></div></div>
   <div class="panel-card"><h3 class="set-h">🕘 Riwayat Versi Kalibrasi</h3><div style="overflow-x:auto"><table class="calib-table"><thead><tr><th>Waktu</th><th>Keterangan</th><th></th></tr></thead><tbody>${vers||'<tr><td colspan=3>Belum ada versi</td></tr>'}</tbody></table></div></div>`;
