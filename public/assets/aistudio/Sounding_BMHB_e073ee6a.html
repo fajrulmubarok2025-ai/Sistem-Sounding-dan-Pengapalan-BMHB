@@ -3614,19 +3614,20 @@ function toggleHeatTank(id){
 /* Sebelum heating: jam mulai, sounding, suhu atas/tengah/bawah */
 function heatBase(id){
   const d=(savedHeating.base||{})['t'+id];if(!d||!d.time)return null;
-  const c=heatCalc(id,d);return{...c,time:d.time,ms:new Date(d.time).getTime(),temp:c.avg};
+  const c=heatCalc(id,d);return{...c,time:d.time,ms:new Date(d.time).getTime(),temp:c.avg,rawTemp:c.rawAvg};
 }
 function heatEval(id){
   const b=heatBase(id),c=heatLatest(id);if(!b)return null;
   const o={b,c,flags:[],hours:NaN,rise:NaN,perDay:NaN,dSnd:NaN},tg=pD(savedHeating.target);
-  if(c&&isf(tg)){
-    const diff=c.temp-tg;
+  const curT=c?(isf(c.rawTemp)?c.rawTemp:c.temp):NaN,baseT=isf(b.rawTemp)?b.rawTemp:b.temp;
+  if(c&&isf(tg)&&isf(curT)){
+    const diff=curT-tg;
     if(diff>=0){o.target=`Target ${fmt(tg,1)}°C: tercapai`;if(diff>3)o.flags.push(`Suhu ${fmt(diff,1)}°C di atas target ${fmt(tg,1)}°C`);}
     else o.target=`Target ${fmt(tg,1)}°C: kurang ${fmt(-diff,1)}°C`;
   }
   if(!c||!(new Date(c.time).getTime()>b.ms))return o;
   o.hours=(new Date(c.time).getTime()-b.ms)/3600000;o.dSnd=c.s-b.s;
-  if(isf(b.temp)){o.rise=c.temp-b.temp;o.perDay=o.rise/o.hours*24;
+  if(isf(baseT)&&isf(curT)){o.rise=curT-baseT;o.perDay=o.rise/o.hours*24;
     if(o.rise>5*Math.max(1,o.hours/24))o.flags.push('Kenaikan melebihi anjuran maks. 5°C per 24 jam');
     if(o.hours>=6&&o.rise<0.5)o.flags.push('Suhu hampir tidak naik, cek coil / steam');}
   if(isf(o.dSnd)&&o.dSnd<-1)o.flags.push(`Sounding turun ${fmt(-o.dSnd,1)} cm, cek kebocoran / salah ukur`);
@@ -3666,30 +3667,44 @@ function renderHeatBase(){
     const x=heatEvalText(ev);out.innerHTML=`<div><strong>Evaluasi:</strong> ${esc(x.l1)}</div><div>${esc(x.l2)}</div>${ev.flags.map(f=>`<div class="hb-flag">⚠️ ${esc(f)}</div>`).join('')}`;});
 }
 function heatStats(id){
-  const r=savedHeating.logs.filter(l=>isf(l.temps&&l.temps['t'+id])).map(l=>({time:l.time,ms:new Date(l.time).getTime(),temp:bulat(Number(l.temps['t'+id]))})).sort((a,b)=>a.ms-b.ms);
-  const b0=heatBase(id);if(b0&&isf(b0.temp)&&r.length&&b0.ms<r[0].ms)r.unshift({time:b0.time,ms:b0.ms,temp:b0.temp});
-  const last=r[r.length-1]||null,prev=r[r.length-2]||null,first=r[0]||null;let rate=NaN,avg=NaN;
-  if(last&&prev&&last.ms>prev.ms)rate=(last.temp-prev.temp)/((last.ms-prev.ms)/3600000);
-  if(last&&first&&last.ms>first.ms)avg=(last.temp-first.temp)/((last.ms-first.ms)/3600000);
-  const tg=pD(savedHeating.target);let eta=null,reached=false;
-  if(isf(tg)&&last){if(last.temp>=tg)reached=true;else{const rr=(isf(rate)&&rate>0.05)?rate:((isf(avg)&&avg>0.05)?avg:NaN);if(isf(rr))eta=new Date(last.ms+(tg-last.temp)/rr*3600000);}}
-  return{last,rate,tg,eta,reached};
+  const r=savedHeating.logs.filter(l=>isf(l.temps&&l.temps['t'+id])||(l.data&&l.data['t'+id])).map(l=>{
+    const dd=l.data&&l.data['t'+id],vals=dd?['ta','tm','tb'].map(k=>pD(dd[k])).filter(isf):[];
+    const raw=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:Number(l.temps&&l.temps['t'+id]);
+    return{time:l.time,ms:new Date(l.time).getTime(),temp:bulat(raw),rawTemp:raw};
+  }).filter(x=>isf(x.rawTemp)).sort((a,b)=>a.ms-b.ms);
+  const b0=heatBase(id);if(b0&&isf(b0.rawTemp)&&r.length&&b0.ms<r[0].ms)r.unshift({time:b0.time,ms:b0.ms,temp:b0.temp,rawTemp:b0.rawTemp});
+  const last=r[r.length-1]||null,prev=r[r.length-2]||null,first=r[0]||null;let lastRate=NaN,avgRate=NaN;
+  if(last&&prev&&last.ms>prev.ms)lastRate=(last.rawTemp-prev.rawTemp)/((last.ms-prev.ms)/3600000);
+  if(last&&first&&last.ms>first.ms)avgRate=(last.rawTemp-first.rawTemp)/((last.ms-first.ms)/3600000);
+  const rate=(isf(avgRate)&&avgRate>0.02)?avgRate:((isf(lastRate)&&lastRate>0.02)?lastRate:NaN);
+  const tg=pD(savedHeating.target);let eta=null,etaAlt=null,reached=false;
+  if(isf(tg)&&last){
+    if(last.rawTemp>=tg)reached=true;
+    else if(isf(rate)){
+      eta=new Date(last.ms+(tg-last.rawTemp)/rate*3600000);
+      if(isf(lastRate)&&lastRate>0.02&&isf(avgRate)&&avgRate>0.02&&Math.abs(lastRate-avgRate)>0.02){
+        etaAlt=new Date(last.ms+(tg-last.rawTemp)/lastRate*3600000);
+      }
+    }
+  }
+  return{last,rate,avgRate,lastRate,tg,eta,etaAlt,reached};
 }
 function heatCalc(id,d){
-  const t=byId[id],vals=['ta','tm','tb'].map(k=>pD(d[k])).filter(isf),avg=vals.length?bulat(vals.reduce((a,b)=>a+b,0)/vals.length):NaN,s=pD(d.s),wb=pK(d.wb),w=(isf(wb)&&wb>0)?wb:NaN;
+  const t=byId[id],vals=['ta','tm','tb'].map(k=>pD(d[k])).filter(isf),rawAvg=vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:NaN,avg=isf(rawAvg)?bulat(rawAvg):NaN,s=pD(d.s),wb=pK(d.wb),w=(isf(wb)&&wb>0)?wb:NaN;
   const res=(t&&isf(s)&&isf(avg))?calculateTank(t,s,avg):null;
-  return{avg,n:vals.length,s,wb:w,res,weight:res?res.weight:NaN,diff:(res&&isf(w))?res.weight-w:NaN,pct:res?Math.min(100,Math.max(0,res.weight/t.maxCapKg*100)):NaN,ta:pD(d.ta),tm:pD(d.tm),tb:pD(d.tb)};
+  return{avg,rawAvg,n:vals.length,s,wb:w,res,weight:res?res.weight:NaN,diff:(res&&isf(w))?res.weight-w:NaN,pct:res?Math.min(100,Math.max(0,res.weight/t.maxCapKg*100)):NaN,ta:pD(d.ta),tm:pD(d.tm),tb:pD(d.tb)};
 }
 function heatRows(){
   const prev={};
-  savedHeating.tanks.forEach(id=>{const b=heatBase(id);if(b&&isf(b.temp))prev[id]={temp:b.temp,time:b.time};});
+  savedHeating.tanks.forEach(id=>{const b=heatBase(id);if(b&&isf(b.temp))prev[id]={temp:b.temp,rawTemp:isf(b.rawTemp)?b.rawTemp:b.temp,time:b.time};});
   return savedHeating.logs.slice().sort((a,b)=>a.time.localeCompare(b.time)).map(l=>{
     const cells={};
     savedHeating.tanks.forEach(id=>{
       const v=bulat(l.temps['t'+id]);if(!isf(v))return;const dd=l.data&&l.data['t'+id];
-      const c=dd?heatCalc(id,dd):{avg:v,n:1,s:NaN,wb:NaN,res:null,weight:NaN,diff:NaN,pct:NaN,ta:NaN,tm:NaN,tb:NaN};
-      const p=prev[id];let d=NaN,rt=NaN;if(p&&p.time<l.time){d=c.avg-p.temp;const dh=(new Date(l.time)-new Date(p.time))/3600000;if(dh>0)rt=d/dh;}
-      cells[id]={...c,temp:c.avg,d,rt};prev[id]={temp:c.avg,time:l.time};
+      const c=dd?heatCalc(id,dd):{avg:v,rawAvg:Number(l.temps['t'+id]),n:1,s:NaN,wb:NaN,res:null,weight:NaN,diff:NaN,pct:NaN,ta:NaN,tm:NaN,tb:NaN};
+      const raw=isf(c.rawAvg)?c.rawAvg:c.avg;
+      const p=prev[id];let d=NaN,rt=NaN;if(p&&p.time<l.time){d=raw-p.rawTemp;const dh=(new Date(l.time)-new Date(p.time))/3600000;if(dh>0)rt=d/dh;}
+      cells[id]={...c,temp:c.avg,rawTemp:raw,d,rt};prev[id]={temp:c.avg,rawTemp:raw,time:l.time};
     });
     return{log:l,cells};
   }).filter(r=>Object.keys(r.cells).length);
@@ -3775,7 +3790,7 @@ function renderHeating(){
       return `<tr>${i===0?`<td rowspan="${ids.length}" style="font-weight:700;">${esc(formatDT(r.log.time,'short'))}</td>`:''}<td><strong>OST ${id}</strong></td><td>${f1(c.s)}</td><td>${f1(c.ta)}</td><td>${f1(c.tm)}</td><td>${f1(c.tb)}</td><td><strong style="color:${ok?'var(--green)':'inherit'}">${fmt(c.temp,0)}</strong>${c.n<3&&c.n>0&&isf(c.ta+c.tm+c.tb)?'':''}</td><td style="color:${isf(c.d)?(c.d>=0?'var(--teal)':'var(--red)'):'inherit'}">${isf(c.d)?`${c.d>=0?'+':''}${fmt(c.d,1)}°${isf(c.rt)?' · '+fmt(c.rt,1)+'°/j':''}`:'—'}</td><td>${isf(c.weight)?fmt(c.weight):'—'}</td><td>${isf(c.wb)?fmt(c.wb):'—'}</td><td style="font-weight:700;color:${isf(c.diff)?(c.diff>=0?'var(--green)':'var(--red)'):'inherit'}">${sg(c.diff)}</td><td style="color:${c.pct>92?'var(--red)':'var(--teal)'};font-weight:700;">${isf(c.pct)?fmt(c.pct,1)+'%':'—'}</td>${i===0?`<td rowspan="${ids.length}" style="text-align:left;">${esc(r.log.note||'—')}</td><td rowspan="${ids.length}"><button class="btn-mini" style="color:var(--red);" onclick="deleteHeatingLog(${r.log.id})">🗑️</button></td>`:''}</tr>`;}).join('');
   }).join(''):`<tr><td colspan="14" style="text-align:center;padding:12px;color:var(--muted)">${T.length?'Belum ada catatan heating.':'Pilih nomor tangki dulu.'}</td></tr>`;
   $('htSummary').innerHTML=T.map(t=>{const st=heatStats(t.id),c=heatLatest(t.id);
-    return `<div class="sched-item"><small>OST ${t.id} · ${c?esc(formatDT(c.time,'short')):'belum ada data'}</small><strong style="color:${st.reached?'var(--green)':'var(--teal-dark)'}">${c?fmt(c.temp,0)+' °C':'—'} <span style="font-size:11px;font-weight:600;color:var(--muted)">rata-rata</span></strong><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.55;">${c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}<br>Sounding ${f1(c.s)} cm · Stok ${isf(c.weight)?fmt(c.weight):'—'} kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'})<br>Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} kg · Selisih ${sg(c.diff)} kg<br>`:''}${isf(st.rate)?'Naik '+fmt(st.rate,1)+' °C/jam':''}${st.reached?' · ✅ target tercapai':(st.eta?' · ETA target '+fmtEst(st.eta):'')}</span></div>`;}).join('');
+    return `<div class="sched-item"><small>OST ${t.id} · ${c?esc(formatDT(c.time,'short')):'belum ada data'}</small><strong style="color:${st.reached?'var(--green)':'var(--teal-dark)'}">${c?fmt(c.temp,0)+' °C':'—'} <span style="font-size:11px;font-weight:600;color:var(--muted)">rata-rata</span></strong><span style="font-size:11px;color:var(--muted);display:block;margin-top:3px;line-height:1.55;">${c?`Atas ${f1(c.ta)} · Tengah ${f1(c.tm)} · Bawah ${f1(c.tb)}<br>Sounding ${f1(c.s)} cm · Stok ${isf(c.weight)?fmt(c.weight):'—'} kg (${isf(c.pct)?fmt(c.pct,1)+'% terisi':'—'})<br>Stok Buku ${isf(c.wb)?fmt(c.wb):'—'} kg · Selisih ${sg(c.diff)} kg<br>`:''}${isf(st.rate)?'Naik '+fmt(st.rate,2)+' °C/jam':''}${st.reached?' · ✅ target tercapai':(st.eta?' · ETA target '+fmtEst(st.eta):'')}</span></div>`;}).join('');
   renderHeatBase();fillHeatStock();updateHeatLive();enhanceInputs();
 }
 function addHeatingLog(){
@@ -3852,30 +3867,33 @@ function generateHeatingImage(){
     cTxt(ctx,`OST ${t.id} · ${t.product}`,z1x+48,cy+30,'#065f46','bold 10.5px','center',88);
     if(c)cTxt(ctx,formatDT(c.time,'short'),z1x+106,cy+30,'#577377','bold 11px','left',180);
     cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',z1x,cy+80,st.reached?'#15803d':'#11282c','bold 42px','left',145);
-    if(c&&isf(tg)){
-      const diff=c.temp-tg,ok=diff>=0,pt=ok?'✓ TERCAPAI':`KURANG ${fmt(-diff,1)}°C`;
+    const curT=c?(isf(c.rawTemp)?c.rawTemp:c.temp):NaN;
+    if(c&&isf(tg)&&isf(curT)){
+      const diff=curT-tg,ok=diff>=0,pt=ok?'✓ TERCAPAI':`KURANG ${fmt(-diff,1)}°C`;
       cBox(ctx,z1x+148,cy+52,134,26,13,ok?'#dcfce7':'#fef3c7',ok?'#86efac':'#fcd34d',1);
       cTxt(ctx,pt,z1x+215,cy+69,ok?'#15803d':'#b45309','bold 10.5px','center',122);
     }
-    const baseT=ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0);
+    const baseT=ev&&ev.b&&isf(ev.b.rawTemp)?ev.b.rawTemp:(ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0));
     const span=(isf(tg)&&tg>baseT)?(tg-baseT):15;
-    const pTemp=(c&&isf(tg))?Math.max(0,Math.min(1,(c.temp-baseT)/span)):0;
+    const pTemp=(c&&isf(tg)&&isf(curT))?Math.max(0,Math.min(1,(curT-baseT)/span)):0;
     drawBar(z1x,cy+98,z1w-4,10,pTemp,st.reached?'#16a34a':'#0d9488');
     cTxt(ctx,ev&&ev.b&&isf(ev.b.temp)?`Awal ${fmt(ev.b.temp,0)}°C`:'Progres Target',z1x,cy+121,'#577377','bold 9.5px','left',140);
     cTxt(ctx,isf(tg)?`Target ${fmt(tg,1)}°C`:'Target belum diisi',z1x+z1w-4,cy+121,'#0f3a36','bold 9.5px','right',140);
     cTxt(ctx,c?`Atas ${f1(c.ta)}°  ·  Tengah ${f1(c.tm)}°  ·  Bawah ${f1(c.tb)}°`:'—',z1x,cy+142,'#334155','bold 11px','left',z1w);
     cBox(ctx,mx+320,cy+16,1,cardH-32,0,'#e2ecea');
-    // Zona 2: 4 KPI Pemanasan (2×2)
+    // Zona 2: 4 KPI Pemanasan (2×2) — laju & ETA konsisten dari rata-rata desimal
     const z2x=mx+338,tw2=170,th2=58,g2=10;
     const etaTxt=st.reached?'Target tercapai':(st.eta?fmtEst(st.eta):'Belum cukup data');
-    const rateVal=(ev&&isf(ev.hours)&&isf(ev.rise))?`${fmt(ev.rise/ev.hours,2)} °C/jam`:(isf(st.rate)?`${fmt(st.rate,2)} °C/jam`:'—');
-    const rateSub=(ev&&isf(ev.rise))?`Naik ${sg1(ev.rise)}°C dr awal`:'Laju terakhir';
+    const altS=(!st.reached&&st.eta&&st.etaAlt&&Math.abs(st.etaAlt-st.eta)>=30*60000)?`Laju akhir: ${pad(st.etaAlt.getDate())}/${pad(st.etaAlt.getMonth()+1)} ${pad(st.etaAlt.getHours())}:${pad(st.etaAlt.getMinutes())}`:'Perkiraan rata-rata';
+    const etaSub=st.reached?'Siap muat sesuai target':(st.eta?altS:'Belum cukup data');
+    const rateVal=isf(st.rate)?`${fmt(st.rate,2)} °C/jam`:((ev&&isf(ev.hours)&&isf(ev.rise))?`${fmt(ev.rise/ev.hours,2)} °C/jam`:'—');
+    const rateSub=(ev&&isf(ev.rise))?`Naik ${sg1(ev.rise)}°C dr awal`:'Laju rata-rata';
     let durVal='—',durSub='Isi Jam Mulai';
     if(ev&&isf(ev.hours)){const m=Math.round(ev.hours*60);durVal=`${Math.floor(m/60)} j ${m%60} m`;durSub=`Mulai ${formatDT(ev.b.time,'short')}`;}
     else if(ev&&ev.b){durSub=`Mulai ${formatDT(ev.b.time,'short')}`;}
     const sndVal=c&&isf(c.s)?`${f1(c.s)} cm`:'—';
     const sndSub=(ev&&isf(ev.dSnd))?`${sg1(ev.dSnd)} cm dr ${f1(ev.b.s)}`:`Meja ${fmt(t.meja,1)} cm`;
-    drawTile(z2x,cy+15,tw2,th2,'ESTIMASI TERCAPAI (ETA)',etaTxt,st.reached?'Siap muat sesuai target':'Perkiraan waktu',st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
+    drawTile(z2x,cy+15,tw2,th2,'ESTIMASI TERCAPAI (ETA)',etaTxt,etaSub,st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
     drawTile(z2x+tw2+g2,cy+15,tw2,th2,'LAJU PEMANASAN',rateVal,rateSub);
     drawTile(z2x,cy+15+th2+g2,tw2,th2,'LAMA HEATING',durVal,durSub);
     drawTile(z2x+tw2+g2,cy+15+th2+g2,tw2,th2,'SOUNDING TERAKHIR',sndVal,sndSub);
@@ -3892,19 +3910,20 @@ function generateHeatingImage(){
     const gap=12,cw=(cwFull-gap*(n-1))/n;
     T.forEach((t,i)=>{
       const st=heatStats(t.id),c=heatLatest(t.id),ev=heatEval(t.id),x=mx+i*(cw+gap),mw=cw-28;
+      const curT=c?(isf(c.rawTemp)?c.rawTemp:c.temp):NaN;
       cBox(ctx,x,cy,cw,cardH,12,'#fff','#d4e2df',1);
       cTxt(ctx,`OST ${t.id} · ${t.product}${c?'  ·  '+formatDT(c.time,'short'):''}`,x+14,cy+22,'#085e54','bold 11.5px','left',mw);
       cTxt(ctx,c?`${fmt(c.temp,0)} °C`:'—',x+14,cy+58,st.reached?'#15803d':'#11282c','bold 32px','left',mw-110);
-      if(c&&isf(tg)){
-        const diff=c.temp-tg,ok=diff>=0;
+      if(c&&isf(tg)&&isf(curT)){
+        const diff=curT-tg,ok=diff>=0;
         cBox(ctx,x+cw-124,cy+35,110,22,11,ok?'#dcfce7':'#fef3c7',ok?'#86efac':'#fcd34d',1);
         cTxt(ctx,ok?'✓ TERCAPAI':`-${fmt(-diff,1)}°C`,x+cw-69,cy+50,ok?'#15803d':'#b45309','bold 10px','center',102);
       }
-      const baseT=ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0),span=(isf(tg)&&tg>baseT)?(tg-baseT):15;
-      drawBar(x+14,cy+68,mw,7,(c&&isf(tg))?Math.max(0,Math.min(1,(c.temp-baseT)/span)):0,st.reached?'#16a34a':'#0d9488');
+      const baseT=ev&&ev.b&&isf(ev.b.rawTemp)?ev.b.rawTemp:(ev&&ev.b&&isf(ev.b.temp)?ev.b.temp:(isf(tg)?tg-15:0)),span=(isf(tg)&&tg>baseT)?(tg-baseT):15;
+      drawBar(x+14,cy+68,mw,7,(c&&isf(tg)&&isf(curT))?Math.max(0,Math.min(1,(curT-baseT)/span)):0,st.reached?'#16a34a':'#0d9488');
       cTxt(ctx,c?`A ${f1(c.ta)} · T ${f1(c.tm)} · B ${f1(c.tb)} · Snd ${f1(c.s)} cm`:'—',x+14,cy+91,'#577377','bold 10.5px','left',mw);
       const tW=(mw-8)/2;
-      drawTile(x+14,cy+101,tW,52,'ETA TARGET',st.reached?'Tercapai':(st.eta?fmtEst(st.eta):'—'),isf(st.rate)?`+${fmt(st.rate,1)} °C/jam`:'',st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
+      drawTile(x+14,cy+101,tW,52,'ETA TARGET',st.reached?'Tercapai':(st.eta?fmtEst(st.eta):'—'),isf(st.rate)?`+${fmt(st.rate,2)} °C/jam`:'',st.reached?'#dcfce7':'#e6f7f3',st.reached?'#86efac':'#5eead4',st.reached?'#15803d':'#0f766e','#0f766e');
       drawTile(x+14+tW+8,cy+101,tW,52,'SELISIH (SND − WB)',c&&isf(c.diff)?`${sg(c.diff)} Kg`:'—',c&&isf(c.pct)?`${fmt(c.pct,1)}% terisi`:'','#f4f8f7','#e1ecea',isf(c&&c.diff)?(c.diff>=0?'#15803d':'#dc2626'):'#11282c');
       cTxt(ctx,c?`Stok Snd: ${isf(c.weight)?fmt(c.weight):'—'} Kg  ·  Buku: ${isf(c.wb)?fmt(c.wb):'—'} Kg`:'—',x+14,cy+175,'#334155','bold 10.5px','left',mw);
     });
