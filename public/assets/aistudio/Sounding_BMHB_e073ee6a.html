@@ -2867,9 +2867,28 @@ async function generateReportImage(type){
   const prep=[['TIBA KUMAI','jtyTiba'],['KAPAL SANDAR','jtySandar'],['MEETING','jtyMeeting'],['CEK PALKA','jtyPalka'],['HOSE CONNECT','jtyConnect'],[blowAwalPlan().length>1?'BLOW AWAL 1':'BLOW AWAL','jtyBlowAwal'],...blowAwalPlan().filter(p=>p.n>1).map(p=>['BLOW AWAL '+p.n,p.fid])].map(([l,id])=>[l,$(id).value]);
   const sAll=activeShipTanks.map(id=>tkVal(id,'tS0')),sDone=sAll.filter(Boolean);prep.push(['SOUNDING AWAL',sDone.length===0?'':(sDone.length===sAll.length?sDone.sort()[0]:'PARSIAL')]);
   prep.sort((x,y)=>(x[1]?0:1)-(y[1]?0:1)||String(x[1]).localeCompare(String(y[1])));
-  const w=1100,mx=32,cwFull=w-mx*2,hasR=!!tm.rangeText,cardH=138,cardGap=12,sumH=dryL.length?58:40;
+  const fmtLab=(r,withDens)=>{
+    const pts=[];
+    if(withDens)pts.push(r.a&&r.b?`Dens. ${fmt(r.a.density,4)} → ${fmt(r.b.density,4)}`:(r.a?`Dens. ${fmt(r.a.density,4)}`:'Dens. —'));
+    const q=[];
+    if(isf(r.ffa))q.push(`FFA ${fmt(r.ffa,2)}%`);
+    if(isf(r.moist))q.push(`Moist ${fmt(r.moist,2)}%`);
+    if(isf(r.dirt))q.push(`Dirt ${fmt(r.dirt,2)}%`);
+    else if(r.needDirt)q.push('Dirt —');
+    if(isf(r.mi))q.push(`M&I ${fmt(r.mi,2)}%`);
+    if(q.length)pts.push(q.join(' · '));
+    return pts.join('  |  ');
+  };
+  const fmtHM=ms=>{const m=Math.round(Math.abs(ms)/60000);return `${Math.floor(m/60)}j ${m%60}m`;};
+  const w=1100,mx=32,cwFull=w-mx*2,hasR=!!tm.rangeText,singleTank=al.length===1,cardH=singleTank?124:138,cardGap=12,sumH=dryL.length?58:40;
   const prepCols=prep.length>6?Math.ceil(prep.length/2):prep.length,prepRows=prep.length>6?2:1,prepH=prepRows*48+10;
-  const h=80+14+56+16+86+16+20+prepH+16+20+(hasR?66:46)+18+20+al.length*(cardH+cardGap)+sumH+32;
+  const startRef=al.map(r=>tkVal(r.id,'startP')).filter(Boolean).sort()[0]||$('jtyStartPompa').value;
+  const sandarRef=$('jtySandar').value||$('jtyTiba').value,prepLbl=$('jtySandar').value?'dr Sandar':'dr Tiba';
+  const prepMs=(sandarRef&&startRef)?(new Date(startRef)-new Date(sandarRef)):NaN;
+  const prepDurTxt=(isf(prepMs)&&prepMs>=0)?`${fmtHM(prepMs)} (${prepLbl})`:'—';
+  const planH=hasR?66:46;
+  // Exact vertical budget matching cy advances (20px footer margin)
+  const h=94+56+16+86+16+10+prepH+16+10+planH+18+10+(al.length*cardH+(al.length-1)*cardGap+12)+sumH+30;
   const canvas=$('shareCanvas'),ctx=canvas.getContext('2d',{alpha:false});setHD(canvas,ctx,w,h);ctx.textAlign='left';
   ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,h);
   // Header ringkas & tegas
@@ -2907,47 +2926,54 @@ async function generateReportImage(type){
     cTxt(ctx,l,px+6,py+15,'#577377','bold 9.2px','left',ptw-14);
     cTxt(ctx,v==='PARSIAL'?'Per tangki ↓':formatDT(v,'short'),px+6,py+34,v?'#11282c':'#94a3b8','bold 12.5px','left',ptw-14);
   });
-  // Informasi Waktu Pompa (3 kotak KPI sejajar)
+  // Informasi Waktu Pompa (4 kotak KPI sejajar termasuk Lama Persiapan)
   cy+=prepH+16;cTxt(ctx,'RENCANA WAKTU POMPA',mx,cy,'#0f3a36','bold 11px');cy+=10;
-  cBox(ctx,mx,cy,cwFull,hasR?66:46,10,'#fff','#d4e2df',1);
-  const tw3=(cwFull-36)/3;
-  dm(ctx,mx+18,cy+3,'Start Pertama',tm.startFormatted,'#11282c','14px',tw3-16);cBox(ctx,mx+18+tw3,cy+10,1,26,0,'#e2ecea');
-  dm(ctx,mx+32+tw3,cy+3,'Total Est. Durasi',tm.durationText,'#15803d','14px',tw3-16);cBox(ctx,mx+32+tw3*2,cy+10,1,26,0,'#e2ecea');
-  dm(ctx,mx+46+tw3*2,cy+3,'Est. Selesai Akhir',tm.estStopFormatted,'#dc2626','14px',tw3-24);
+  cBox(ctx,mx,cy,cwFull,planH,10,'#fff','#d4e2df',1);
+  const tw4=(cwFull-36)/4;
+  dm(ctx,mx+18,cy+3,'Start Pertama',tm.startFormatted,'#11282c','13.5px',tw4-14);cBox(ctx,mx+18+tw4,cy+10,1,26,0,'#e2ecea');
+  dm(ctx,mx+30+tw4,cy+3,'Total Est. Durasi',tm.durationText,'#15803d','13.5px',tw4-14);cBox(ctx,mx+30+tw4*2,cy+10,1,26,0,'#e2ecea');
+  dm(ctx,mx+42+tw4*2,cy+3,'Est. Selesai Akhir',tm.estStopFormatted,'#dc2626','13.5px',tw4-14);cBox(ctx,mx+42+tw4*3,cy+10,1,26,0,'#e2ecea');
+  dm(ctx,mx+54+tw4*3,cy+3,'Lama Persiapan',prepDurTxt,'#086d63','13.5px',tw4-24);
   if(hasR)cTxt(ctx,`Kisaran selesai (kuras 2–5 jam): ${tm.rangeText}`,mx+18,cy+56,'#b45309','bold 10.5px','left',cwFull-36);
   // Detail Tangki & Target Stoper
-  cy+=(hasR?66:46)+18;cTxt(ctx,'DETAIL TANGKI & TARGET STOPER (≥ KONTRAK)',mx,cy,'#0f3a36','bold 11px');cy+=10;
+  cy+=planH+18;cTxt(ctx,'DETAIL TANGKI & TARGET STOPER (≥ KONTRAK)',mx,cy,'#0f3a36','bold 11px');cy+=10;
   al.forEach((r,i)=>{
     const sc=tm.rows.find(x=>x.id===r.id)||{},prv=i>0?al[i-1]:null,buf=!!(prv&&prv.dry1&&!r.dry1),wait=!isf(r.s0);
     cBox(ctx,mx,cy,cwFull,cardH,12,'#fff','#d4e2df',1);
-    const rx=w-mx-238,ry=cy+16,rw=222,rh=cardH-32;
+    const rx=w-mx-238,ry=cy+15,rw=222,rh=cardH-30;
     const lw=rx-mx-34;
     // Badge tangki + mode
     cBox(ctx,mx+16,cy+12,175,23,6,'#e6f4f1');cTxt(ctx,`${r.tank} · ${r.product}`,mx+26,cy+27,'#065f46','bold 11.5px','left',156);
     if(r.dry1){cBox(ctx,mx+200,cy+12,72,23,6,'#fee2e2');cTxt(ctx,'KURAS',mx+236,cy+27,'#991b1b','bold 10px','center');}
     else if(buf){cBox(ctx,mx+200,cy+12,72,23,6,'#fef3c7');cTxt(ctx,'LANJUT',mx+236,cy+27,'#92400e','bold 10px','center');}
-    // 4 KPI sejajar berjarak lega
+    // 4 KPI sejajar berjarak lega (warna WB berbasis toleransi ±0,5%)
     const mw4=lw/4;
     dm(ctx,mx+16,cy+44,'Sounding Awal',wait?'Menunggu suhu':`${fmt(r.s0,1)} cm (${fmt(r.t0,0)}°C)`,wait?'#b45309':'#11282c','14px',mw4-10);
     dm(ctx,mx+16+mw4,cy+44,'Stok Sounding',r.a?`${fmt(r.a.weight)} Kg`:'—','#11282c','14px',mw4-10);
     dm(ctx,mx+16+mw4*2,cy+44,'Stok Buku (WB)',r.wb>0?`${fmt(r.wb)} Kg`:'—','#11282c','14px',mw4-10);
-    if(r.a&&r.wb>0){const dw=r.a.weight-r.wb,sg_=dw>0?'+':'';dm(ctx,mx+16+mw4*3,cy+44,'Selisih vs WB',`${sg_}${fmt(dw)} Kg (${sg_}${fmt(dw/r.wb*100,2)}%)`,dw>=0?'#15803d':'#dc2626','13px',mw4-6);}
-    else dm(ctx,mx+16+mw4*3,cy+44,'Mutu Lab',isf(r.ffa)?`FFA ${fmt(r.ffa,2)}%`:'—','#086d63','13px',mw4-6);
+    if(r.a&&r.wb>0){
+      const dw=r.a.weight-r.wb,wp=dw/r.wb*100,sg_=dw>0?'+':'';
+      const wCol=Math.abs(wp)>0.5?(dw<0?'#dc2626':'#b45309'):'#15803d';
+      dm(ctx,mx+16+mw4*3,cy+44,'Selisih vs WB',`${sg_}${fmt(dw)} Kg (${sg_}${fmt(wp,2)}%)`,wCol,'13px',mw4-6);
+    }else dm(ctx,mx+16+mw4*3,cy+44,'Mutu Lab',isf(r.ffa)?`FFA ${fmt(r.ffa,2)}%`:'—','#086d63','13px',mw4-6);
     cBox(ctx,mx+16,cy+85,lw,1,0,'#e8f0ee');
     const tg=r.dry1?`KURAS HABIS · ${r.targetKg>0?fmt(r.targetKg)+' Kg':'isi Snd Awal'}`:(r.targetKg>0?`${fmt(r.targetKg)} Kg${r.targetAuto?' (sisa kontrak)':''}`:'Sesuai Kontrak');
-    cTxt(ctx,`Target Muat: ${tg}${isf(r.ffa)?' · FFA '+fmt(r.ffa,2)+'%':''}${isf(r.mi)?' | M&I '+fmt(r.mi,2)+'%':''}${r.a?' · Dens. '+fmt(r.a.density,4):''}`,mx+16,cy+104,'#086d63','bold 11.5px','left',lw);
-    cTxt(ctx,`Snd Awal: ${tkVal(r.id,'tS0')?formatDT(tkVal(r.id,'tS0'),'short'):'menunggu suhu'}  ·  START${buf?' (lanjut)':''}: ${tkVal(r.id,'startP')?formatDT(tkVal(r.id,'startP'),'short'):(sc.start?'± '+fmtEst(sc.start):'—')}  ·  EST. STOP: ${sc.estStop?fmtEst(sc.estStop):'—'}`,mx+16,cy+123,'#14532d','bold 11px','left',lw);
+    const labStr=fmtLab(r,!!r.a);
+    cTxt(ctx,`Target Muat: ${tg}${labStr?'  |  '+labStr:''}`,mx+16,cy+105,'#086d63','bold 11.2px','left',lw);
+    if(!singleTank||r.dry1){
+      cTxt(ctx,`Snd Awal: ${tkVal(r.id,'tS0')?formatDT(tkVal(r.id,'tS0'),'short'):'menunggu suhu'}  ·  START${buf?' (lanjut)':''}: ${tkVal(r.id,'startP')?formatDT(tkVal(r.id,'startP'),'short'):(sc.start?'± '+fmtEst(sc.start):'—')}  ·  EST. STOP: ${sc.estStop?fmtEst(sc.estStop):'—'}`,mx+16,cy+124,'#14532d','bold 11px','left',lw);
+    }
     // Panel kanan tegas (Target Stop / Stok Kurang)
     if(short[i]>0){
       cBox(ctx,rx,ry,rw,rh,10,'#b91c1c');
-      cTxt(ctx,'STOK TIDAK CUKUP',rx+rw/2,ry+28,'#fee2e2','bold 10.5px','center',rw-16);
-      cTxt(ctx,`Kurang ${fmt(short[i])} Kg`,rx+rw/2,ry+62,'#fff','bold 20px','center',rw-16);
-      cTxt(ctx,'Cek target atau tangki',rx+rw/2,ry+86,'#fee2e2','bold 10.5px','center',rw-16);
+      cTxt(ctx,'STOK TIDAK CUKUP',rx+rw/2,ry+26,'#fee2e2','bold 10.5px','center',rw-16);
+      cTxt(ctx,`Kurang ${fmt(short[i])} Kg`,rx+rw/2,ry+58,'#fff','bold 20px','center',rw-16);
+      cTxt(ctx,'Cek target atau tangki',rx+rw/2,ry+80,'#fee2e2','bold 10.5px','center',rw-16);
     }else{
       cBox(ctx,rx,ry,rw,rh,10,'#0a3339');
-      cTxt(ctx,'TARGET STOP POMPA',rx+rw/2,ry+26,'#9df2e4','bold 9.5px','center',rw-16);
-      cTxt(ctx,r.dry1?'0 cm':(r.stoper?`${fmt(r.stoper.safeCm,1)} cm`:'— cm'),rx+rw/2,ry+64,'#fff','bold 30px','center',rw-16);
-      cTxt(ctx,r.dry1?'KURAS HABIS (bawah meja)':(r.stoper?`Suhu ${fmt(r.stoper.temp,1)}°C (≥ Target)`:(wait?'Menunggu Sounding Awal':'—')),rx+rw/2,ry+88,'#d5f3ee','bold 10.5px','center',rw-16);
+      cTxt(ctx,'TARGET STOP POMPA',rx+rw/2,ry+24,'#9df2e4','bold 9.5px','center',rw-16);
+      cTxt(ctx,r.dry1?'0 cm':(r.stoper?`${fmt(r.stoper.safeCm,1)} cm`:'— cm'),rx+rw/2,ry+60,'#fff','bold 30px','center',rw-16);
+      cTxt(ctx,r.dry1?'KURAS HABIS (bawah meja)':(r.stoper?`Est. suhu acuan ${fmt(r.stoper.temp,1)}°C`:(wait?'Menunggu Sounding Awal':'—')),rx+rw/2,ry+82,'#d5f3ee','bold 10.2px','center',rw-16);
     }
     cy+=cardH+cardGap;
   });
@@ -2963,10 +2989,35 @@ function generateStopReportImage(){
   const lastKE=sch.filter(r=>r.dry).map(r=>tkVal(r.id,'kurasE')).filter(Boolean).sort().pop()||'',items=[['START POMPA',$('jtyStartPompa').value],['STOP POMPA',$('jtyStopPompa').value]];
   if(dryL.length)items.push(['KURAS KOSONG',lastKE]);items.push(['SOUNDING AKHIR',$('jtySoundAkhir').value],['BLOW AKHIR',$('jtyBlowAkhir').value],['DISCONNECT',$('jtyDisconnect').value],['RENCANA KAPAL',$('jtyRencanaSounding').value]);
   items.sort((x,y)=>(x[1]?0:1)-(y[1]?0:1)||String(x[1]).localeCompare(String(y[1])));
-  const w=1100,mx=32,cwFull=w-mx*2,cardH=124,cardGap=12;
+  const fmtHM=ms=>{const m=Math.round(Math.abs(ms)/60000);return `${Math.floor(m/60)}j ${m%60}m`;};
+  const fmtLab=(r,withDens)=>{
+    const pts=[];
+    if(withDens)pts.push(r.a&&r.b?`Dens. ${fmt(r.a.density,4)} → ${fmt(r.b.density,4)}`:(r.a?`Dens. ${fmt(r.a.density,4)}`:'Dens. —'));
+    const q=[];
+    if(isf(r.ffa))q.push(`FFA ${fmt(r.ffa,2)}%`);
+    if(isf(r.moist))q.push(`Moist ${fmt(r.moist,2)}%`);
+    if(isf(r.dirt))q.push(`Dirt ${fmt(r.dirt,2)}%`);
+    else if(r.needDirt)q.push('Dirt —');
+    if(isf(r.mi))q.push(`M&I ${fmt(r.mi,2)}%`);
+    if(q.length)pts.push(q.join(' · '));
+    return pts.join('  |  ');
+  };
+  const refEnd=$('jtyDisconnect').value||$('jtyStopPompa').value,planEnd=$('jtyRencanaSounding').value;
+  let schedTxt='—',schedCol='#64748b';
+  if(refEnd&&planEnd){
+    const dmMs=new Date(planEnd)-new Date(refEnd);
+    if(isf(dmMs)){
+      if(Math.abs(dmMs)<60000){schedTxt='✓ Tepat waktu';schedCol='#15803d';}
+      else if(dmMs>0){schedTxt=`✓ Cepat ${fmtHM(dmMs)}`;schedCol='#15803d';}
+      else{schedTxt=`⚠ Lambat ${fmtHM(dmMs)}`;schedCol='#dc2626';}
+    }
+  }
+  const singleClean=al.length===1&&!al[0].dry1;
+  const w=1100,mx=32,cwFull=w-mx*2,cardH=singleClean?118:124,cardGap=12;
   const tCols=items.length>6?Math.ceil(items.length/2):items.length,tRows=items.length>6?2:1,tsH=tRows*48+10;
   const pH=hasK?68:48,dryH=dryL.length?48:0;
-  const h=80+14+56+16+20+106+16+20+tsH+16+20+pH+16+20+al.length*(cardH+cardGap)+dryH+28;
+  // Exact vertical budget matching cy advances (20px footer margin)
+  const h=94+56+16+10+106+16+10+tsH+16+10+pH+16+10+(al.length*cardH+(al.length-1)*cardGap)+(dryL.length?12+dryH:0)+30;
   const canvas=$('shareCanvas'),ctx=canvas.getContext('2d',{alpha:false});setHD(canvas,ctx,w,h);ctx.textAlign='left';
   ctx.fillStyle='#eef4f3';ctx.fillRect(0,0,w,h);
   // Header ringkas & tegas
@@ -3005,13 +3056,14 @@ function generateStopReportImage(){
     cTxt(ctx,l+(l==='DISCONNECT'&&v&&new Date(v)>new Date()?' (EST.)':''),px+6,py+15,'#577377','bold 9.2px','left',ptw-14);
     cTxt(ctx,formatDT(v,'short'),px+6,py+34,l==='STOP POMPA'?'#dc2626':(v?'#11282c':'#94a3b8'),'bold 12.5px','left',ptw-14);
   });
-  // Realisasi Waktu & Efisiensi Pompa
+  // Realisasi Waktu, Efisiensi Pompa & Deviasi Jadwal Kapal
   cy+=tsH+16;cTxt(ctx,'REALISASI KINERJA POMPA AKTUAL',mx,cy,'#0f3a36','bold 11px');cy+=10;
   cBox(ctx,mx,cy,cwFull,pH,10,'#fff','#d4e2df',1);
-  const pw3=(cwFull-36)/3;
-  dm(ctx,mx+18,cy+4,'Pemakaian Pompa',(at&&at.decimalHours>0&&+sp>0)?`${fmt((bl/1000)/at.decimalHours/sp*100,0)}% dari kapasitas`:'—','#11282c','14px',pw3-14);cBox(ctx,mx+18+pw3,cy+10,1,28,0,'#e2ecea');
-  dm(ctx,mx+32+pw3,cy+4,`Durasi Pompa${dryL.length?' (tanpa kuras)':''}`,at?at.text:'—','#086d63','14px',pw3-14);cBox(ctx,mx+32+pw3*2,cy+10,1,28,0,'#e2ecea');
-  dm(ctx,mx+46+pw3*2,cy+4,'Laju Aktual (Rate)',(at&&at.decimalHours>0)?`${fmt((bl/1000)/at.decimalHours,1)} Ton/Jam`:'—','#11282c','14px',pw3-20);
+  const pw4=(cwFull-36)/4;
+  dm(ctx,mx+18,cy+4,'Pemakaian Pompa',(at&&at.decimalHours>0&&+sp>0)?`${fmt((bl/1000)/at.decimalHours/sp*100,0)}% dari kapasitas`:'—','#11282c','13.5px',pw4-12);cBox(ctx,mx+18+pw4,cy+10,1,28,0,'#e2ecea');
+  dm(ctx,mx+30+pw4,cy+4,`Durasi Pompa${dryL.length?' (tanpa kuras)':''}`,at?at.text:'—','#086d63','13.5px',pw4-12);cBox(ctx,mx+30+pw4*2,cy+10,1,28,0,'#e2ecea');
+  dm(ctx,mx+42+pw4*2,cy+4,'Laju Aktual (Rate)',(at&&at.decimalHours>0)?`${fmt((bl/1000)/at.decimalHours,1)} Ton/Jam`:'—','#11282c','13.5px',pw4-12);cBox(ctx,mx+42+pw4*3,cy+10,1,28,0,'#e2ecea');
+  dm(ctx,mx+54+pw4*3,cy+4,'vs Rencana Kapal',schedTxt,schedCol,'13.5px',pw4-22);
   if(hasK)cTxt(ctx,`Waktu kuras: ${at.kurasText}${at.elapsedText?'  ·  Total start sampai selesai: '+at.elapsedText:''}`,mx+18,cy+58,'#b45309','bold 10.5px','left',cwFull-36);
   // Detail Tangki
   cy+=pH+16;cTxt(ctx,'DETAIL TANGKI, REALISASI KELUAR & MUTU LAB',mx,cy,'#0f3a36','bold 11px');cy+=10;
@@ -3028,20 +3080,23 @@ function generateStopReportImage(){
     dm(ctx,mx+16+mw4*2,cy+42,'Stok Awal (Kg)',r.a?`${fmt(r.a.weight)} Kg`:'—','#11282c','13.5px',mw4-10);
     dm(ctx,mx+16+mw4*3,cy+42,'Stok Akhir (Kg)',r.b?`${fmt(r.b.weight)} Kg`:'—','#11282c','13.5px',mw4-6);
     cBox(ctx,mx+16,cy+81,lw,1,0,'#e8f0ee');
-    const labLine=`Dens. awal ${r.a?fmt(r.a.density,4):'—'} · akhir ${r.b?fmt(r.b.density,4):'—'}  |  FFA ${isf(r.ffa)?fmt(r.ffa,2)+'%':'—'} · Moist ${isf(r.moist)?fmt(r.moist,2)+'%':'—'} · Dirt ${isf(r.dirt)?fmt(r.dirt,2)+'%':(isf(r.moist)&&!r.needDirt?'tdk perlu':'—')}${isf(r.mi)?' · M&I '+fmt(r.mi,2)+'%':''}`;
-    cTxt(ctx,labLine,mx+16,cy+98,'#334155','bold 11px','left',lw);
-    const F=x=>formatDT(tkVal(r.id,x),'short'),bw=blowNeeded(r.id)?F('blowAkhir'):'tidak perlu';
+    cTxt(ctx,fmtLab(r,true),mx+16,cy+98,'#334155','bold 11px','left',lw);
+    const F=x=>formatDT(tkVal(r.id,x),'short'),hasBlow=blowNeeded(r.id),dTemp=(isf(r.t0)&&isf(r.t1))?`Suhu ${fmt(r.t0,1)}→${fmt(r.t1,1)}°C (${r.t1-r.t0>=0?'+':''}${fmt(r.t1-r.t0,1)}°C)`:'';
     const ke=tkVal(r.id,'kurasE'),ks=tkVal(r.id,'kurasS')||tkVal(r.id,'stopP'),kd=(ke&&ks)?mm(new Date(ke)-new Date(ks)):'—';
-    const timeLine=r.dry1?`START ${F('startP')} · Stop kapal ${F('stopP')} · Tim kuras ${F('kurasS')} · Kosong ${F('kurasE')} · Kuras ${kd} · Blow ${bw}`:`Snd Akhir ${F('tS1')} · START ${F('startP')} · STOP ${F('stopP')} · Durasi ${mm(sc.actMs)} · Blow ${bw}`;
-    cTxt(ctx,timeLine,mx+16,cy+115,'#0f766e','bold 10.5px','left',lw);
+    const parts=[];
+    if(r.dry1){parts.push(`START ${F('startP')}`,`Stop kapal ${F('stopP')}`,`Tim kuras ${F('kurasS')}`,`Kosong ${F('kurasE')}`,`Kuras ${kd}`);}
+    else if(singleClean){if(dTemp)parts.push(dTemp);}
+    else{if(dTemp)parts.push(dTemp);parts.push(`Snd Akhir ${F('tS1')}`,`START ${F('startP')}`,`STOP ${F('stopP')}`,`Durasi ${mm(sc.actMs)}`);}
+    if(hasBlow)parts.push(`Blow ${F('blowAkhir')}`);
+    if(parts.length)cTxt(ctx,parts.join('  ·  '),mx+16,cy+114,'#0f766e','bold 10.5px','left',lw);
     // Panel kanan (Minyak Keluar B/L Darat)
     cBox(ctx,rx,ry,rw,rh,10,'#0a3339');
     cTxt(ctx,'MINYAK KELUAR (B/L DARAT)',rx+rw/2,ry+24,'#9df2e4','bold 9.2px','center',rw-14);
     cTxt(ctx,`${fmt(r.diff)} Kg`,rx+rw/2,ry+58,'#fff','bold 25px','center',rw-14);
     cTxt(ctx,r.dry1?('Habis → '+((al[i+1]&&al[i+1].tank)||('OST '+KURAS_RCV_ID))):(rcv?`Netto (+kuras ${prv.tank})`:`Vol: ${fmt((r.a&&r.b)?(r.a.volume-r.b.volume):0)} L`),rx+rw/2,ry+80,'#d5f3ee','bold 10px','center',rw-16);
-    cy+=cardH+cardGap;
+    cy+=cardH+(i<al.length-1?cardGap:0);
   });
-  if(dryL.length){cBox(ctx,mx,cy,cwFull,38,10,'#fff7ed','#fdba74',1.2);cTxt(ctx,`Catatan: B/L per tangki dihitung netto. Sisa kuras ${dryL.map(x=>x.tank).join(' & ')} ke ${[...new Set(activeShipTanks.filter(x=>sFld(x,'dry1')?.checked).map(x=>'OST '+kurasRcv(x)))].join(' & ')} tidak dihitung dua kali.`,mx+18,cy+23,'#92400e','bold 10.5px','left',cwFull-36);cy+=48;}
+  if(dryL.length){cy+=12;cBox(ctx,mx,cy,cwFull,38,10,'#fff7ed','#fdba74',1.2);cTxt(ctx,`Catatan: B/L per tangki dihitung netto. Sisa kuras ${dryL.map(x=>x.tank).join(' & ')} ke ${[...new Set(activeShipTanks.filter(x=>sFld(x,'dry1')?.checked).map(x=>'OST '+kurasRcv(x)))].join(' & ')} tidak dihitung dua kali.`,mx+18,cy+23,'#92400e','bold 10.5px','left',cwFull-36);}
   cTxt(ctx,`Dicetak ${nowStamp()} · ${brandName()}`,w-mx,h-10,'#64748b','bold 9.5px','right');
   showImageModal(canvas,`Laporan_STOP_${jty.replace(/\s+/g,'_')}_${dt}.png`,'LAPORAN STOP POMPA PENGAPALAN');
 }
